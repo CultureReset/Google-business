@@ -87,14 +87,27 @@ function sessionFor(user) {
   };
 }
 
+/**
+ * Echo whatever headers the browser said it wants to send.
+ *
+ * A fixed allow-list rots: supabase-js adds a header (x-supabase-api-version
+ * was the last one) and every browser request starts failing preflight, while
+ * server-side calls carry on working — so it looks like the app is broken only
+ * on the phone. Echoing the request's own list cannot fall behind. This is a
+ * local development gateway; a real deployment should name its headers.
+ */
+function allowedHeaders(req) {
+  const asked = req.headers['access-control-request-headers'];
+  if (typeof asked === 'string' && asked.trim()) return asked;
+  return 'authorization, apikey, content-type, prefer, x-client-info, x-supabase-api-version, accept-profile, content-profile, range';
+}
+
 function json(res, status, body) {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
     'Content-Type': 'application/json',
     'Content-Length': Buffer.byteLength(payload),
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers':
-      'authorization, apikey, content-type, prefer, x-client-info, accept-profile, content-profile, range',
     'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS',
   });
   res.end(payload);
@@ -113,8 +126,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': req.headers.origin ?? '*',
-      'Access-Control-Allow-Headers':
-        'authorization, apikey, content-type, prefer, x-client-info, accept-profile, content-profile, range',
+      'Access-Control-Allow-Headers': allowedHeaders(req),
       'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS',
       'Access-Control-Max-Age': '86400',
     });

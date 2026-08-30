@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   resolve, parseTime, parseDays, parsePhone, parseUrl, parseDate,
   formatMinutes, listDays, normalise,
+  resolveWithFallback, needsFallback,
 } from './speech.js';
 
 const TODAY = new Date('2026-08-30T12:00:00Z'); // a Sunday
@@ -209,4 +210,66 @@ test('a complete resolution is more confident than an incomplete one', () => {
   const complete = resolve('open at nine and close at five on weekdays', { today: TODAY });
   const partial = resolve('change the opening hours', { today: TODAY });
   assert.ok(complete.confidence > partial.confidence);
+});
+
+// ------------------------------------------------------------ model fallback
+
+test('the model is left alone when the rules already got there', async () => {
+  let called = 0;
+  const r = await resolveWithFallback(
+    'we open at seven on weekdays and close at five',
+    { today: TODAY },
+    async () => { called++; return null; },
+  );
+  assert.equal(called, 0, 'a confident, complete match must not cost a round trip');
+  assert.equal(r.intent?.id, 'set-hours');
+});
+
+test('the model is asked when the rules did not get there', async () => {
+  let asked = '';
+  const r = await resolveWithFallback(
+    'sort out the christmas week for me',
+    { today: TODAY },
+    async (utterance) => {
+      asked = utterance;
+      return { intentId: 'set-special-hours', slots: { date: '2026-12-25', closed: true }, readBack: 'Closed on Christmas Day. Shall I set that?' };
+    },
+  );
+  assert.equal(asked, 'sort out the christmas week for me');
+  assert.equal(r.intent?.id, 'set-special-hours');
+  assert.equal(r.slots['closed'], true);
+});
+
+test('a model cannot invent an intent that is not in the catalogue', async () => {
+  const r = await resolveWithFallback(
+    'do something clever',
+    { today: TODAY },
+    async () => ({ intentId: 'delete-everything', slots: {} }),
+  );
+  assert.notEqual(r.intent?.id, 'delete-everything');
+});
+
+test('a model that is down does not take the feature with it', async () => {
+  const r = await resolveWithFallback(
+    'we open at seven on weekdays and close at five',
+    { today: TODAY },
+    async () => { throw new Error('offline'); },
+  );
+  assert.equal(r.intent?.id, 'set-hours');
+});
+
+test('a guess is never fully confident, so it still gets confirmed', async () => {
+  const r = await resolveWithFallback(
+    'shut the whole of christmas week',
+    { today: TODAY },
+    async () => ({ intentId: 'set-special-hours', slots: { date: '2026-12-25', closed: true }, readBack: 'Closed on Christmas Day?' }),
+  );
+  assert.ok(r.confidence < 1);
+  assert.equal(r.intent?.confirmation, 'read-back', 'the level comes from the catalogue, not the model');
+});
+
+test('needsFallback is true exactly when the rules fell short', () => {
+  assert.equal(needsFallback(resolve('we open at seven on weekdays and close at five', { today: TODAY })), false);
+  assert.equal(needsFallback(resolve('change the opening hours', { today: TODAY })), true);
+  assert.equal(needsFallback(resolve('banana helicopter umbrella', { today: TODAY })), true);
 });

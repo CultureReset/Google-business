@@ -572,3 +572,73 @@ export function listDays(days: DayOfWeek[]): string {
   if (days.length === 1) return title(days[0]!);
   return days.slice(0, -1).map(title).join(', ') + ' and ' + title(days[days.length - 1]!);
 }
+
+// ---------------------------------------------------------------------------
+// When the matcher is not enough
+//
+// The rules above cover what a shop owner says most days, offline and for free.
+// They will not cover everything: "sort out the Christmas week for me", or a
+// sentence with three changes in it. Those should reach a model — but as the
+// fallback, never the front door, because a round trip on every instruction is
+// slower, costs money, and fails when the shop's wifi does.
+//
+// The contract is deliberately narrow. A model may return the same Resolution
+// the matcher would have, and nothing more. It does not get to invent an intent
+// that is not in the catalogue, and it does not get to skip confirmation: the
+// caller re-reads the level from the catalogue either way.
+// ---------------------------------------------------------------------------
+
+export interface ModelResolver {
+  (utterance: string, ctx: ResolveContext): Promise<{
+    intentId: string;
+    slots: Record<string, unknown>;
+    missing?: string[];
+    readBack?: string | null;
+  } | null>;
+}
+
+/** Below this, the matcher is guessing and it is worth asking someone smarter. */
+export const FALLBACK_THRESHOLD = 0.55;
+
+export function needsFallback(r: Resolution): boolean {
+  return r.intent === null || r.confidence < FALLBACK_THRESHOLD || r.missing.length > 0;
+}
+
+/**
+ * Resolve, and only call the model when the rules did not get there. Anything
+ * the model returns is validated against the catalogue before it is trusted: an
+ * unknown intent id is dropped, and the confirmation level always comes from
+ * our own definition, never from the model.
+ */
+export async function resolveWithFallback(
+  utterance: string,
+  ctx: ResolveContext = {},
+  model?: ModelResolver,
+): Promise<Resolution> {
+  const direct = resolve(utterance, ctx);
+  if (!model || !needsFallback(direct)) return direct;
+
+  let guess: Awaited<ReturnType<ModelResolver>> = null;
+  try {
+    guess = await model(utterance, ctx);
+  } catch {
+    // A model that is down must not take the whole feature with it.
+    return direct;
+  }
+  if (!guess) return direct;
+
+  const known = INTENTS.find((i) => i.id === guess.intentId);
+  if (!known) return direct;
+
+  const missing = guess.missing ?? [];
+  return {
+    intent: known,
+    // Never fully confident in a guess: it still has to be confirmed.
+    confidence: missing.length === 0 ? 0.8 : 0.5,
+    slots: guess.slots ?? {},
+    missing,
+    readBack: missing.length === 0 ? (guess.readBack ?? null) : null,
+    alternatives: direct.intent ? [direct.intent.id] : [],
+    text: direct.text,
+  };
+}

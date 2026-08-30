@@ -61,20 +61,29 @@ export function createRecogniser(locale = 'en-US'): Recogniser {
   return {
     available: true,
     async start(handlers) {
-      native.onSpeechPartialResults = (e) => {
-        const said = e.value?.[0];
-        if (said) handlers.onPartial(said);
-      };
-      native.onSpeechResults = (e) => {
-        const said = e.value?.[0];
-        if (said) handlers.onFinal(said);
-      };
-      native.onSpeechError = (e) => handlers.onError(e.error?.message ?? 'I did not catch that.');
-      await native.start(locale);
+      // The package resolves in Expo Go, but its native side does not exist
+      // there, so the failure only shows up on the first call. Catch it and say
+      // something a person can act on rather than crashing the screen.
+      try {
+        native.onSpeechPartialResults = (e) => {
+          const said = e.value?.[0];
+          if (said) handlers.onPartial(said);
+        };
+        native.onSpeechResults = (e) => {
+          const said = e.value?.[0];
+          if (said) handlers.onFinal(said);
+        };
+        native.onSpeechError = (e) => handlers.onError(e.error?.message ?? 'I did not catch that.');
+        await native.start(locale);
+      } catch {
+        handlers.onError('Speech needs a development build of the app. Type instead for now.');
+      }
     },
     async stop() {
-      await native.stop();
-      native.removeAllListeners();
+      try {
+        await native.stop();
+        native.removeAllListeners();
+      } catch { /* never started */ }
     },
   };
 }

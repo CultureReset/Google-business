@@ -13,7 +13,10 @@
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#1b5e8c",
-      "dark": { "image": "./assets/splash-icon.png", "backgroundColor": "#10384f" }
+      "dark": {
+        "image": "./assets/splash-icon.png",
+        "backgroundColor": "#10384f"
+      }
     },
     "notification": {
       "icon": "./assets/notification-icon.png",
@@ -38,9 +41,7 @@
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.READ_MEDIA_IMAGES",
-        "android.permission.POST_NOTIFICATIONS"
-      ],
-      "blockedPermissions": [
+        "android.permission.POST_NOTIFICATIONS",
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -57,8 +58,17 @@
           "photosPermission": "Allow access so you can add photos to your business profile.",
           "cameraPermission": "Allow the camera so you can photograph your business."
         }
+      ],
+      [
+        "@react-native-voice/voice",
+        {
+          "microphonePermission": "Allow the microphone so you can update your business by speaking.",
+          "speechRecognitionPermission": "Allow speech recognition so the app can understand what you ask for."
+        }
       ]
     ],
-    "experiments": { "typedRoutes": false }
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

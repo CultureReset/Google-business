@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, TextInput, Animated, Easing } from 'react-native';
 import { router } from 'expo-router';
 import {
-  resolve, formatMinutes, listDays, reachesGoogle,
+  resolveWithFallback, formatMinutes, listDays, reachesGoogle,
   locations as locationsApi, listing,
   insights, reviews as reviewsApi, qa, bookings as bookingsApi,
   type Resolution, type DayOfWeek,
@@ -13,6 +13,7 @@ import { useTheme } from '@/lib/theme';
 import { AppBar, Snackbar, Touchable } from '@/components/material';
 import { Card, Body, Small, Chip, Button } from '@/components/ui';
 import { createRecogniser, say, hush, isAffirmative, isNegative, type Recogniser } from '@/lib/speech-io';
+import { askTheModel } from '@/lib/ask-model';
 
 /**
  * Talking to the business.
@@ -63,12 +64,18 @@ export default function Voice() {
   }, []);
 
   // ------------------------------------------------------------ understanding
-  const understand = useCallback((utterance: string) => {
+  const understand = useCallback(async (utterance: string) => {
     if (!utterance.trim()) return;
     setHeard(utterance);
     setPhase('thinking');
 
-    const r = resolve(utterance, { today: new Date(), businessName: current?.name });
+    // The rules answer most sentences on their own, offline. Anything they
+    // cannot finish goes to the model — as the fallback, never the front door.
+    const r = await resolveWithFallback(
+      utterance,
+      { today: new Date(), businessName: current?.name },
+      askTheModel,
+    );
     setReading(r);
 
     if (!r.intent) {
@@ -123,7 +130,7 @@ export default function Voice() {
           if (isAffirmative(text)) { void carryOut(reading); return; }
           if (isNegative(text)) { setPhase('idle'); setReading(null); announce('Cancelled. Nothing was changed.'); return; }
         }
-        understand(text);
+        void understand(text);
       },
       onError: (message) => { setPhase('idle'); setSnack(message); setDanger(true); },
     });
@@ -192,7 +199,7 @@ export default function Voice() {
           </Card>
         ) : null}
 
-        {!heard && !reading ? <Examples onPick={understand} /> : null}
+        {!heard && !reading ? <Examples onPick={(text) => void understand(text)} /> : null}
       </ScrollView>
 
       {/* Typing is a first-class way in, not a fallback nobody tested. */}
@@ -211,11 +218,11 @@ export default function Voice() {
               flex: 1, borderWidth: 1, borderColor: t.line, borderRadius: 10,
               paddingHorizontal: 12, paddingVertical: 10, color: t.ink, backgroundColor: t.surface2,
             }}
-            onSubmitEditing={() => { const v = typed; setTyped(''); understand(v); }}
+            onSubmitEditing={() => { const v = typed; setTyped(''); void understand(v); }}
             returnKeyType="send"
           />
           <Touchable
-            onPress={() => { const v = typed; setTyped(''); understand(v); }}
+            onPress={() => { const v = typed; setTyped(''); void understand(v); }}
             accessibilityLabel="Send"
             style={{ padding: 12, borderRadius: 10, backgroundColor: t.surface2 }}
           >

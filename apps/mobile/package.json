@@ -19,6 +19,7 @@
     "@expo/metro-runtime": "~4.0.0",
     "@gbp/core": "workspace:*",
     "@react-native-async-storage/async-storage": "1.23.1",
+    "@react-native-voice/voice": "^3.2.4",
     "@supabase/supabase-js": "^2.112.4",
     "expo": "~52.0.0",
     "expo-constants": "~17.0.0",
