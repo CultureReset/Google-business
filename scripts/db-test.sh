@@ -4,7 +4,7 @@
 # no Supabase CLI -- via the bootstrap shim in supabase/tests/00_bootstrap_local.sql.
 set -euo pipefail
 
-HOST="${PGHOST:-/tmp/gbp-pg}"
+HOST="${PGHOST:-$PWD/.local-stack/socket}"
 PORT="${PGPORT:-5433}"
 DB="${PGDATABASE:-gbp_test}"
 PSQL="psql -v ON_ERROR_STOP=1 -h $HOST -p $PORT -U postgres -q"
