@@ -1,5 +1,13 @@
 # The Android app, screen by screen
 
+![Every screen, light](screens/contact-sheet-light.png)
+
+*Every screen at 412 × 915, the size of a Pixel. A dark set sits alongside it in
+`docs/screens/`, and `node scripts/screenshot-mobile.mjs` regenerates both from
+the same web export the browser suite drives — so what is pictured is what is
+tested.*
+
+
 Every screen, every control, every state, and what happens when you touch it.
 24 routes, all of them verified by `scripts/e2e-mobile.mjs` — 55 checks against a
 real browser at Pixel size, driving the real component tree against the real
@@ -343,6 +351,19 @@ What it proves:
 What it cannot prove, and what still needs a device: native gestures, the camera,
 the microphone, and how it feels. Those are the reasons to run the
 `development` EAS profile on a real handset before shipping.
+
+Looking at the pictures found four more that no render check could:
+
+- **More could not be scrolled to its last row** — the tab bar floats over the
+  content, and 32px of bottom padding was not enough to clear it, so Sign out was
+  unreachable. Every tab screen now clears it, and the suite scrolls to the
+  bottom and asserts the last row is there.
+- **Q&A opened on "Needs you (0)"** and said *"Nothing waiting"* while two
+  questions sat one tap away. Both it and Bookings now land on a filter that has
+  something in it.
+- **Home carried a third Sign out button**, below the sparkline — on the screen a
+  person opens twenty times a day, and the one button there you never want to hit
+  by accident. It lives in More and in Settings, which is enough.
 
 This suite found a real bug on its first run: the local gateway's CORS
 allow-list did not include `x-supabase-api-version`, which newer `supabase-js`

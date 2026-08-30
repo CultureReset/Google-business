@@ -23,7 +23,11 @@ export default function Bookings() {
     if (!current) return;
     setLoading(true);
     try {
-      setItems(await bookingsApi.listBookings(supabase, current.id));
+      const rows = await bookingsApi.listBookings(supabase, current.id);
+      setItems(rows);
+      // Same reason as Q&A: land on the tab that has something on it.
+      const upcoming = rows.filter((b) => new Date(b.starts_at).getTime() >= Date.now()).length;
+      if (upcoming === 0 && rows.length > 0) setWhen('past');
     } finally {
       setLoading(false);
     }

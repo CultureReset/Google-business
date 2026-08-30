@@ -56,7 +56,7 @@ export default function Messages() {
         <FlatList
           data={thread}
           keyExtractor={(m) => m.id}
-          contentContainerStyle={{ padding: 16, gap: 10 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 10 }}
           renderItem={({ item }) => {
             const mine = item.sender === 'business' || item.sender === 'auto_reply';
             return (
@@ -96,7 +96,7 @@ export default function Messages() {
     <FlatList
       data={conversations}
       keyExtractor={(c) => c.id}
-      contentContainerStyle={{ padding: 16, gap: 10 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 10 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={t.accent} />}
       ListEmptyComponent={<Card><EmptyState title="No conversations" description="Messages from your profile land here." /></Card>}
       renderItem={({ item }) => (

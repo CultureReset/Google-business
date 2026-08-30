@@ -22,7 +22,12 @@ export default function Questions() {
     if (!current) return;
     setLoading(true);
     try {
-      setItems(await qa.listQuestions(supabase, current.id, 100));
+      const rows = await qa.listQuestions(supabase, current.id, 100);
+      setItems(rows);
+      // Opening on a filter with nothing in it reads as "there is nothing here",
+      // which is wrong when there are questions — just none needing an answer.
+      const needsYou = rows.filter((q) => !q.answers.some((a) => a.is_owner_answer)).length;
+      if (needsYou === 0 && rows.length > 0) setFilter('all');
     } finally {
       setLoading(false);
     }

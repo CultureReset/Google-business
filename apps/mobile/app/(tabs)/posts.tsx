@@ -58,7 +58,7 @@ export default function Posts() {
     <FlatList
       data={rows}
       keyExtractor={(p) => p.id}
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 12 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={t.accent} />}
       ListHeaderComponent={
         <Card style={{ padding: 14, gap: 10 }}>

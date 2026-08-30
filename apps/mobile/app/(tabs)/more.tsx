@@ -57,7 +57,7 @@ export default function More() {
     <View style={{ flex: 1, backgroundColor: t.surface2 }}>
       <AppBar title="More" subtitle={current?.name} />
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: 96 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={t.accent} />}
       >
         <Section>

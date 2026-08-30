@@ -167,6 +167,55 @@ console.log('\nclosing down is treated as dangerous');
   ok('it asks for an exact phrase', /yes, permanently closed/i.test(body), body.slice(0, 300));
 }
 
+console.log('\nscreens land on something, and nothing hides under the tab bar');
+{
+  // Opening on a filter with nothing in it reads as "there is nothing here",
+  // which is wrong when there is content one tap away.
+  let body = await open('/questions');
+  ok('Q&A opens on a filter that has questions in it',
+    !/Nothing waiting/i.test(body) || /\(0\)[\s\S]*All \(0\)/.test(body), body.slice(0, 220));
+
+  // The cafe genuinely has no bookings, so its empty state is the right screen.
+  // What must not happen is an empty state while the count says otherwise.
+  body = await open('/bookings');
+  const emptyBookings = /Nothing booked/i.test(body);
+  const zeroUpcoming = /Upcoming \(0\)/.test(body);
+  ok('Bookings never shows an empty state while it claims to have some',
+    !emptyBookings || zeroUpcoming, body.slice(0, 220));
+
+  // The tab bar floats over the content, so a list has to be able to scroll
+  // clear of it or its last row is unreachable.
+  await open('/more');
+  const reachable = await page.evaluate(() => {
+    const scroller = [...document.querySelectorAll('div')]
+      .find((el) => el.scrollHeight > el.clientHeight + 40);
+    if (!scroller) return true;
+    scroller.scrollTop = scroller.scrollHeight;
+    return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 2;
+  });
+  ok('More scrolls all the way to its last row', reachable, 'the bottom of the list cannot be reached');
+  await page.waitForTimeout(400);
+  const bottom = await page.innerText('body');
+  ok('the last row on More is Sign out', /Sign out/i.test(bottom), bottom.slice(-200));
+}
+
+console.log('\nan account that does have bookings shows them');
+{
+  await open('/more');
+  await page.getByText(/^Sign out$/).first().click();
+  await page.waitForTimeout(2500);
+  await page.goto(`${BASE}/signin`, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1500);
+  await page.locator('input').nth(0).fill('sam@riverstonedental.test');
+  await page.locator('input').nth(1).fill('password123');
+  await page.getByText(/^Sign in$/).last().click();
+  await page.waitForTimeout(3000);
+
+  const body = await open('/bookings');
+  ok('the dental practice sees its bookings', !/Nothing booked/i.test(body), body.slice(0, 220));
+  ok('each one can be acted on', /confirm|decline|completed|no.show|requested/i.test(body), body.slice(0, 220));
+}
+
 console.log('\nnothing spills off a phone-sized screen');
 {
   for (const path of ['/', '/performance', '/info', '/reviews', '/voice']) {

@@ -80,7 +80,7 @@ export default function Home() {
   return (
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={{ padding: 16, gap: 12 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 12 }}
       refreshControl={<RefreshControl refreshing={state.loading} onRefresh={() => void load()} tintColor={t.accent} />}
     >
       <Card style={{ padding: 14, gap: 6 }}>
@@ -166,8 +166,6 @@ export default function Home() {
         </View>
         <Sparkline points={state.daily.map((d) => d.value)} color={t.series[0]} />
       </Card>
-
-      <Button label="Sign out" variant="ghost" onPress={() => void signOut()} />
     </ScrollView>
   );
 }

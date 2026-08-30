@@ -53,7 +53,7 @@ export default function Reviews() {
       <FlatList
         data={rows}
         keyExtractor={(r) => r.id}
-        contentContainerStyle={{ padding: 16, gap: 12 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 12 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={t.accent} />}
         ListEmptyComponent={
           <Card><EmptyState title={filter === 'unreplied' ? 'Nothing waiting on you' : 'No reviews'} /></Card>
