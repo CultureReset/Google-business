@@ -16,3 +16,4 @@ supabase/.branches/
 *.log
 .local-stack/
 *.tsbuildinfo
+apps/mobile/.expo/

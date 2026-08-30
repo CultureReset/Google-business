@@ -1,0 +1,27 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SessionProvider } from '@/lib/session';
+import { useTheme } from '@/lib/theme';
+
+export default function RootLayout() {
+  const t = useTheme();
+  return (
+    <SafeAreaProvider>
+      <SessionProvider>
+        <StatusBar style="auto" />
+        <Stack
+          screenOptions={{
+            headerStyle: { backgroundColor: t.surface },
+            headerTintColor: t.ink,
+            headerTitleStyle: { fontWeight: '700' },
+            contentStyle: { backgroundColor: t.surface2 },
+          }}
+        >
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="signin" options={{ title: 'Sign in', presentation: 'modal' }} />
+        </Stack>
+      </SessionProvider>
+    </SafeAreaProvider>
+  );
+}

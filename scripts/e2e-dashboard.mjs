@@ -10,12 +10,17 @@ import { execFileSync } from 'node:child_process';
 
 const BASE = 'http://127.0.0.1:3000';
 
-// The run replies to a review, so start from a known state -- otherwise the
-// second run finds nothing left in the "needs a reply" queue.
-execFileSync('psql', [
-  '-h', `${process.cwd()}/.local-stack/socket`, '-p', '5433', '-U', 'postgres', '-d', 'gbp', '-q',
-  '-c', "delete from review_replies where body like '%Test reply %';",
-], { stdio: 'ignore' });
+// This run writes to the database, so it owns cleaning up: before, so the
+// "needs a reply" queue is populated, and after, so the integration suite does
+// not inherit the change.
+function resetDemoData() {
+  execFileSync('psql', [
+    '-h', `${process.cwd()}/.local-stack/socket`, '-p', '5433', '-U', 'postgres', '-d', 'gbp', '-q',
+    '-c', "delete from review_replies where body like '%Test reply %';",
+  ], { stdio: 'ignore' });
+}
+resetDemoData();
+process.on('exit', resetDemoData);
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 const results = [];
 const ok = (name, cond, detail = '') => {

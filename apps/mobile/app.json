@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Business Profile",
+    "slug": "gbp-mobile",
+    "scheme": "gbp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": { "supportsTablet": true, "bundleIdentifier": "app.businessprofile.mobile" },
+    "android": { "package": "app.businessprofile.mobile", "edgeToEdgeEnabled": true },
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": [
+      "expo-router",
+      ["expo-image-picker", { "photosPermission": "Allow access so you can add photos to your business profile." }]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}
