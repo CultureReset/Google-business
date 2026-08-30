@@ -42,16 +42,15 @@ export async function listReviews(
   );
   if (error) throw error;
 
-  // review_replies is a to-many embed as far as PostgREST is concerned: the
-  // one-reply-per-review index is partial (it ignores soft-deleted rows), and a
-  // partial unique index does not prove uniqueness. So it arrives as an array,
-  // and the replied/unreplied split has to happen here rather than server-side.
+  // One reply per review is a real unique constraint, so PostgREST returns the
+  // reply as an object or null rather than an array. It cannot be filtered
+  // server-side on a to-one embed, so the split happens here.
   const rows = data ?? [];
   const filtered =
     opts.filter === 'unreplied'
-      ? rows.filter((r) => r.review_replies.length === 0)
+      ? rows.filter((r) => r.review_replies === null)
       : opts.filter === 'replied'
-        ? rows.filter((r) => r.review_replies.length > 0)
+        ? rows.filter((r) => r.review_replies !== null)
         : rows;
 
   return { reviews: filtered, total: count ?? filtered.length };
@@ -65,7 +64,7 @@ export async function countUnrepliedReviews(db: Client, locationId: string): Pro
     .eq('status', 'published')
     .is('deleted_at', null);
   if (error) throw error;
-  return (data ?? []).filter((r) => r.review_replies.length === 0).length;
+  return (data ?? []).filter((r) => r.review_replies === null).length;
 }
 
 export async function replyToReview(db: Client, reviewId: string, locationId: string, body: string, authorId: string) {
@@ -115,11 +114,6 @@ export async function voteHelpful(db: Client, reviewId: string, userId: string, 
     .from('review_votes')
     .upsert({ review_id: reviewId, user_id: userId, is_helpful: helpful }, { onConflict: 'review_id,user_id' });
   if (error) throw error;
-}
-
-/** The single live reply on a review, if the owner has written one. */
-export function replyOf<T extends { review_replies: unknown[] }>(review: T): T['review_replies'][number] | undefined {
-  return review.review_replies[0];
 }
 
 /** The five-bar breakdown shown next to the average. */

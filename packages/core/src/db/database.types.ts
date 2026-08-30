@@ -2748,7 +2748,6 @@ export interface Database {
           body: string;
           author_id: string | null;
           is_edited: boolean;
-          deleted_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -2759,7 +2758,6 @@ export interface Database {
           body: string;
           author_id?: string | null;
           is_edited?: boolean;
-          deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -2770,7 +2768,6 @@ export interface Database {
           body?: string;
           author_id?: string | null;
           is_edited?: boolean;
-          deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -2792,7 +2789,7 @@ export interface Database {
           {
             foreignKeyName: "review_replies_review_id_fkey";
             columns: ["review_id"];
-            isOneToOne: false;
+            isOneToOne: true;
             referencedRelation: "reviews";
             referencedColumns: ["id"];
           },

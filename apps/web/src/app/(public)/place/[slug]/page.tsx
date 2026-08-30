@@ -397,7 +397,7 @@ function ReviewsTab({ location, reviews, viewerSignedIn }: { location: Loc; revi
 }
 
 function ReviewItem({ review }: { review: Awaited<ReturnType<typeof reviewsApi.listReviews>>['reviews'][number] }) {
-  const reply = review.review_replies[0];
+  const reply = review.review_replies;
   return (
     <div>
       <div className="flex items-start gap-3">

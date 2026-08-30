@@ -36,15 +36,50 @@ export async function getLocationById(db: Client, id: string) {
   return data;
 }
 
-/** Every listing the signed-in user can administer, for the location switcher. */
-export async function listManagedLocations(db: Client) {
-  const { data, error } = await db
-    .from('locations')
-    .select('id, name, slug, locality, administrative_area, status, verification_status, rating_average, rating_count, account_id, group_id')
-    .is('deleted_at', null)
-    .order('name');
-  if (error) throw error;
-  return data ?? [];
+const MANAGED_SELECT =
+  'id, name, slug, locality, administrative_area, status, verification_status, rating_average, rating_count, account_id, group_id';
+
+/**
+ * Every listing the user can ADMINISTER, for the location switcher.
+ *
+ * This cannot lean on RLS alone: the read policy deliberately lets anyone see a
+ * published listing, so an unfiltered select would hand the merchant every
+ * business on the platform. Membership has to be the filter.
+ */
+export async function listManagedLocations(db: Client, userId?: string) {
+  let uid = userId;
+  if (!uid) {
+    const { data } = await db.auth.getUser();
+    uid = data.user?.id;
+  }
+  if (!uid) return [];
+
+  const [accountRows, locationRows] = await Promise.all([
+    db.from('account_members').select('account_id').eq('user_id', uid),
+    db.from('location_members').select('location_id').eq('user_id', uid),
+  ]);
+  if (accountRows.error) throw accountRows.error;
+  if (locationRows.error) throw locationRows.error;
+
+  const accountIds = (accountRows.data ?? []).map((r) => r.account_id);
+  const locationIds = (locationRows.data ?? []).map((r) => r.location_id);
+  if (accountIds.length === 0 && locationIds.length === 0) return [];
+
+  // Account-level grants cover every listing in the account; location-level
+  // grants add individual ones. Fetch both and merge.
+  const results = await Promise.all([
+    accountIds.length
+      ? db.from('locations').select(MANAGED_SELECT).in('account_id', accountIds).is('deleted_at', null)
+      : Promise.resolve({ data: [], error: null }),
+    locationIds.length
+      ? db.from('locations').select(MANAGED_SELECT).in('id', locationIds).is('deleted_at', null)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  for (const r of results) if (r.error) throw r.error;
+
+  const byId = new Map<string, NonNullable<(typeof results)[0]['data']>[number]>();
+  for (const r of results) for (const row of r.data ?? []) byId.set(row.id, row);
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function updateLocation(db: Client, id: string, patch: Partial<Location>) {
@@ -119,6 +154,17 @@ export async function listAttributes(db: Client) {
     .eq('is_active', true)
     .order('group_name')
     .order('sort_order');
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Every verification attempt on a listing, newest first. */
+export async function listVerifications(db: Client, locationId: string) {
+  const { data, error } = await db
+    .from('verifications')
+    .select('*')
+    .eq('location_id', locationId)
+    .order('created_at', { ascending: false });
   if (error) throw error;
   return data ?? [];
 }

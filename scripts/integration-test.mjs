@@ -72,7 +72,11 @@ await check('listQuestions', () => core.qa.listQuestions(anon, CAFE), (r) => (r[
 await check('listResources', () => core.bookings.listResources(anon, DENTAL), nonEmpty);
 
 console.log('\nmerchant reads (owner)');
-await check('listManagedLocations', () => core.locations.listManagedLocations(owner), nonEmpty);
+await check('listManagedLocations returns only OWNED listings', () => core.locations.listManagedLocations(owner, OWNER_ID), (r) => {
+  if (r.length === 0) return 'returned nothing';
+  const foreign = r.filter((l) => l.account_id !== ACCOUNT);
+  return foreign.length ? `leaked ${foreign.length} listing(s) from another account: ${foreign.map((l) => l.name).join(', ')}` : null;
+});
 await check('getEffectiveRole', () => core.locations.getEffectiveRole(owner, CAFE), (r) => (r === 'primary_owner' ? null : `expected primary_owner, got ${r}`));
 await check('getMetrics', () => core.insights.getMetrics(owner, CAFE, '2020-01-01', new Date().toISOString().slice(0, 10)), nonEmpty);
 await check('getSearchTerms', () => core.insights.getSearchTerms(owner, CAFE), nonEmpty);
@@ -99,6 +103,7 @@ await check('anon cannot read metrics', async () => core.insights.getMetrics(ano
 await check('anon cannot read conversations', () => core.messages.listConversations(anon, CAFE), (r) => (r.length === 0 ? null : 'anon read the inbox'));
 await check('owner cannot read another account inbox', () => core.messages.listConversations(owner, DENTAL), (r) => (r.length === 0 ? null : 'cross-account inbox leak'));
 await check('owner has no role elsewhere', () => core.locations.getEffectiveRole(owner, DENTAL), (r) => (r === null ? null : `expected null, got ${r}`));
+await check('a customer manages nothing', () => core.locations.listManagedLocations(anon, '22222222-0000-4000-8000-000000000004'), (r) => (r.length === 0 ? null : `customer saw ${r.length} manageable listings`));
 
 console.log(`\n${pass} passed, ${failures.length} failed`);
 if (failures.length) {

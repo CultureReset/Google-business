@@ -250,8 +250,7 @@ create policy review_media_write on public.review_media for all
   using (exists (select 1 from public.reviews r where r.id = review_id and r.author_id = auth.uid()))
   with check (exists (select 1 from public.reviews r where r.id = review_id and r.author_id = auth.uid()));
 
-create policy review_replies_read on public.review_replies for select
-  using (deleted_at is null or public.has_location_access(location_id, 'site_manager'));
+create policy review_replies_read on public.review_replies for select using (true);
 create policy review_replies_write on public.review_replies for all
   using (public.has_location_access(location_id, 'site_manager'))
   with check (public.has_location_access(location_id, 'site_manager'));

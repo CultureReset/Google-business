@@ -54,6 +54,9 @@ create table public.review_media (
 );
 
 -- The owner's reply. One per review, editable -- exactly like Google.
+-- Deleting a reply removes the row outright (there is nothing to keep), so the
+-- uniqueness index is deliberately TOTAL rather than partial: a partial unique
+-- index cannot back an ON CONFLICT clause, which is how a reply is upserted.
 create table public.review_replies (
   id         uuid primary key default gen_random_uuid(),
   review_id  uuid not null references public.reviews(id) on delete cascade,
@@ -61,11 +64,10 @@ create table public.review_replies (
   body       text not null,
   author_id  uuid references public.profiles(id) on delete set null,
   is_edited  boolean not null default false,
-  deleted_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint review_replies_one_per_review unique (review_id)
 );
-create unique index review_replies_one_per_review on public.review_replies (review_id) where deleted_at is null;
 
 -- "Helpful?" votes from other customers.
 create table public.review_votes (

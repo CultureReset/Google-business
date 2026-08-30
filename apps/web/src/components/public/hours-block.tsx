@@ -37,7 +37,6 @@ export function HoursBlock({
         aria-expanded={expanded}
         className="flex w-full items-center gap-2 text-left text-sm"
       >
-        <Icon name="clock" size={17} className="text-[var(--color-ink-3)]" />
         <span className={`font-semibold ${state.isOpen ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'}`}>
           {state.isOpen ? 'Open' : 'Closed'}
         </span>

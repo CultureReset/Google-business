@@ -67,6 +67,10 @@ export function formatDistance(meters: number | null | undefined, unit: 'metric'
 }
 
 /** 'just now' / '4 min ago' / '3 days ago' / '12 Mar 2025' */
+function plural(n: number, unit: string): string {
+  return `${n} ${unit}${n === 1 ? '' : 's'}`;
+}
+
 export function timeAgo(iso: string | null | undefined, now: Date = new Date()): string {
   if (!iso) return '';
   const then = new Date(iso);
@@ -76,14 +80,14 @@ export function timeAgo(iso: string | null | undefined, now: Date = new Date()):
     // Future -- used for scheduled posts and upcoming bookings.
     const ahead = Math.abs(seconds);
     if (ahead < 3600) return `in ${Math.round(ahead / 60)} min`;
-    if (ahead < 86400) return `in ${Math.round(ahead / 3600)} h`;
-    return `in ${Math.round(ahead / 86400)} days`;
+    if (ahead < 86400) return `in ${plural(Math.round(ahead / 3600), 'hour')}`;
+    return `in ${plural(Math.round(ahead / 86400), 'day')}`;
   }
   if (seconds < 45) return 'just now';
   if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`;
-  if (seconds < 86400) return `${Math.round(seconds / 3600)} h ago`;
-  if (seconds < 86400 * 7) return `${Math.round(seconds / 86400)} days ago`;
-  if (seconds < 86400 * 60) return `${Math.round(seconds / (86400 * 7))} weeks ago`;
+  if (seconds < 86400) return `${plural(Math.round(seconds / 3600), 'hour')} ago`;
+  if (seconds < 86400 * 7) return `${plural(Math.round(seconds / 86400), 'day')} ago`;
+  if (seconds < 86400 * 60) return `${plural(Math.round(seconds / (86400 * 7)), 'week')} ago`;
   return then.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 

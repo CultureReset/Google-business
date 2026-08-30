@@ -33,12 +33,31 @@
   --color-danger-soft: #fdecea;
   --color-star: #f0a63a;
 
+
   --radius-card: 14px;
   --radius-control: 10px;
 }
 
+/* ---------------------------------------------------------------------------
+   Chart series colours. The validated categorical order from the data-viz
+   reference palette: blue, orange, aqua, yellow, magenta. Assigned by slot and
+   never cycled, which is what keeps adjacent pairs colourblind-safe. Validated
+   with the palette validator against both surfaces.
+
+   These live in :root, NOT in @theme, deliberately. Tailwind v4 tree-shakes
+   @theme variables it cannot see referenced in source, and the charts build
+   their references dynamically (`var(--series-${slot})`) -- so slots 2 to 5
+   were being dropped from the stylesheet while slot 1 survived only because it
+   happens to appear as a literal elsewhere.
+   --------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --grid: #e8ecef;
   --shadow-card: 0 1px 2px rgb(20 24 29 / 0.06), 0 1px 3px rgb(20 24 29 / 0.04);
   --shadow-pop: 0 4px 16px rgb(20 24 29 / 0.10), 0 1px 3px rgb(20 24 29 / 0.06);
 }
@@ -65,6 +84,12 @@
     --color-warning-soft: #2b2114;
     --color-danger: #f0776c;
     --color-danger-soft: #2e1815;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --grid: #232c35;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5);
   }
@@ -91,6 +116,12 @@
   --color-warning-soft: #2b2114;
   --color-danger: #f0776c;
   --color-danger-soft: #2e1815;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --grid: #232c35;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5);
 }

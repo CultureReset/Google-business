@@ -22,10 +22,13 @@
     "stack:up": "scripts/local-stack.sh up",
     "stack:down": "scripts/local-stack.sh down",
     "test:db": "scripts/db-test.sh",
-    "test:integration": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/integration-test.mjs"
+    "test:integration": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/integration-test.mjs",
+    "test:e2e": "node scripts/e2e-sections.mjs && node scripts/e2e-dashboard.mjs",
+    "test:all": "pnpm test:db && pnpm test:integration && pnpm --filter @gbp/core test"
   },
   "devDependencies": {
     "@supabase/supabase-js": "2.112.4",
+    "playwright-core": "^1.62.1",
     "prettier": "^3.4.2",
     "turbo": "^2.3.3",
     "typescript": "^5.7.2"

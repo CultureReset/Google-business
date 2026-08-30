@@ -5,7 +5,7 @@
  * must never fail silently: an ambiguous PostgREST embed once cost an
  * afternoon precisely because the error was swallowed.
  */
-export async function safe<T>(label: string, promise: Promise<T>, fallback: T): Promise<T> {
+export async function safe<T>(label: string, promise: PromiseLike<T>, fallback: T): Promise<T> {
   try {
     return await promise;
   } catch (error) {

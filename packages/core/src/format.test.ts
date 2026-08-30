@@ -67,8 +67,10 @@ test('timeAgo covers past and future', () => {
   const now = new Date('2026-09-01T12:00:00Z');
   assert.equal(timeAgo('2026-09-01T11:59:30Z', now), 'just now');
   assert.equal(timeAgo('2026-09-01T11:40:00Z', now), '20 min ago');
-  assert.equal(timeAgo('2026-09-01T08:00:00Z', now), '4 h ago');
+  assert.equal(timeAgo('2026-09-01T08:00:00Z', now), '4 hours ago');
   assert.equal(timeAgo('2026-08-29T12:00:00Z', now), '3 days ago');
+  assert.equal(timeAgo('2026-08-31T12:00:00Z', now), '1 day ago');
+  assert.equal(timeAgo('2026-09-01T11:00:00Z', now), '1 hour ago');
   assert.equal(timeAgo('2026-09-01T12:30:00Z', now), 'in 30 min');
   assert.equal(timeAgo(null, now), '');
 });
