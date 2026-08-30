@@ -38,7 +38,7 @@ export interface Database {
           {
             foreignKeyName: "account_members_account_id_fkey";
             columns: ["account_id"];
-            isOneToOne: true;
+            isOneToOne: false;
             referencedRelation: "accounts";
             referencedColumns: ["id"];
           },
@@ -1223,7 +1223,7 @@ export interface Database {
           {
             foreignKeyName: "location_categories_location_id_fkey";
             columns: ["location_id"];
-            isOneToOne: true;
+            isOneToOne: false;
             referencedRelation: "locations";
             referencedColumns: ["id"];
           },
@@ -1727,7 +1727,7 @@ export interface Database {
           {
             foreignKeyName: "media_location_id_fkey";
             columns: ["location_id"];
-            isOneToOne: true;
+            isOneToOne: false;
             referencedRelation: "locations";
             referencedColumns: ["id"];
           },
@@ -2792,7 +2792,7 @@ export interface Database {
           {
             foreignKeyName: "review_replies_review_id_fkey";
             columns: ["review_id"];
-            isOneToOne: true;
+            isOneToOne: false;
             referencedRelation: "reviews";
             referencedColumns: ["id"];
           },

@@ -29,13 +29,44 @@ create table if not exists auth.users (
   created_at timestamptz not null default now()
 );
 
--- Supabase injects the JWT into request.jwt.claims; tests set it directly.
+-- Byte-for-byte the same implementation Supabase ships: read the claim from the
+-- legacy per-claim GUC when present (what the SQL tests set directly), else from
+-- the request.jwt.claims JSON that PostgREST 12 populates from the bearer token.
 create or replace function auth.uid() returns uuid
 language sql stable as $$
-  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
+  )::uuid;
 $$;
 
 create or replace function auth.role() returns text
 language sql stable as $$
-  select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), 'anon');
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'),
+    'anon'
+  );
 $$;
+
+create or replace function auth.email() returns text
+language sql stable as $$
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.email', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'email')
+  );
+$$;
+
+-- PostgREST switches into these roles per request; RLS still applies to them.
+grant usage on schema auth to anon, authenticated, service_role;
+grant execute on function auth.uid(), auth.role(), auth.email() to anon, authenticated, service_role;
+
+-- PostgREST needs table privileges; RLS is what actually restricts the rows.
+do $$ begin
+  execute 'grant select, insert, update, delete on all tables in schema public to anon, authenticated';
+  execute 'grant usage, select on all sequences in schema public to anon, authenticated';
+  execute 'grant execute on all functions in schema public to anon, authenticated';
+exception when others then null; end $$;
+
+alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;
+alter default privileges in schema public grant execute on functions to anon, authenticated;

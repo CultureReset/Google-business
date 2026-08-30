@@ -53,9 +53,13 @@ select coalesce(json_agg(json_build_object(
   'referenced_columns', (select json_agg(a.attname order by u.ord)
               from unnest(con.confkey) with ordinality u(attnum, ord)
               join pg_attribute a on a.attrelid = con.confrelid and a.attnum = u.attnum),
+  -- A PARTIAL unique index does not guarantee uniqueness, so PostgREST treats
+  -- the relationship as to-many. Mirror that exactly (indpred is null), or the
+  -- generated types claim an object where the API returns an array.
   'is_one_to_one', exists (
       select 1 from pg_index i
-      where i.indrelid = con.conrelid and i.indisunique
+      where i.indrelid = con.conrelid and i.indisunique and i.indisvalid
+        and i.indpred is null
         and i.indnatts = array_length(con.conkey, 1)
         and i.indkey::int2[] @> con.conkey and con.conkey @> i.indkey::int2[]
   )) order by src.relname, con.conname), '[]')

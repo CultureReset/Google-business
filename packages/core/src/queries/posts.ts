@@ -3,7 +3,9 @@ import type { Tables, TablesInsert } from '../db/database.types.js';
 
 export type Post = Tables<'posts'>;
 
-const POST_SELECT = `*, media ( id, url, thumbnail_url, caption )`;
+// Disambiguated: posts reaches media twice (the direct media_id FK and the
+// post_media junction), so PostgREST needs to be told which one is meant.
+const POST_SELECT = `*, media:media!posts_media_id_fkey ( id, url, thumbnail_url, caption )`;
 
 export async function listPosts(
   db: Client,
