@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  img { max-width: 100%; }
+  [hidden] { display: none !important; }
+</style>
+<title>Business Profile Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+
+<style>
+/* ==========================================================================
+   Business Profile Handbook
+   A surveyor's palette: map-stock paper, blue-slate ink, a single ordnance
+   blue for signal. Type is an engineering handbook — grotesque headings,
+   serif body, mono for anything countable.
+   ========================================================================== */
+:root {
+  color-scheme: light;
+
+  --paper:      #EDEEEA;
+  --surface:    #F7F8F5;
+  --surface-2:  #E3E6E0;
+  --ink:        #161B19;
+  --ink-2:      #3E4A46;
+  --ink-3:      #6C7873;
+  --rule:       #D2D6CE;
+  --rule-soft:  #E0E3DB;
+
+  --accent:     #1B5E8C;
+  --accent-ink: #12455F;
+  --accent-wash:#DCE7EE;
+
+  --good:       #3C6E4B;
+  --good-wash:  #DEE9DF;
+  --warn:       #8A5A1E;
+  --warn-wash:  #F0E5D4;
+  --stop:       #96382C;
+  --stop-wash:  #F1DFDB;
+
+  --grid: 1px solid var(--rule-soft);
+  --measure: 66ch;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper:      #101312;
+    --surface:    #171B1A;
+    --surface-2:  #1F2523;
+    --ink:        #E7EBE7;
+    --ink-2:      #AEB8B3;
+    --ink-3:      #7C8782;
+    --rule:       #2A322F;
+    --rule-soft:  #232B29;
+    --accent:     #6FAECE;
+    --accent-ink: #A9D0E5;
+    --accent-wash:#16303D;
+    --good:       #74B287;
+    --good-wash:  #17281C;
+    --warn:       #CFA363;
+    --warn-wash:  #2B2214;
+    --stop:       #D98675;
+    --stop-wash:  #2E1A16;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper:      #101312;
+  --surface:    #171B1A;
+  --surface-2:  #1F2523;
+  --ink:        #E7EBE7;
+  --ink-2:      #AEB8B3;
+  --ink-3:      #7C8782;
+  --rule:       #2A322F;
+  --rule-soft:  #232B29;
+  --accent:     #6FAECE;
+  --accent-ink: #A9D0E5;
+  --accent-wash:#16303D;
+  --good:       #74B287;
+  --good-wash:  #17281C;
+  --warn:       #CFA363;
+  --warn-wash:  #2B2214;
+  --stop:       #D98675;
+  --stop-wash:  #2E1A16;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  line-height: 1.62;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .grotesk {
+  font-family: Archivo, "Helvetica Neue", Arial, sans-serif;
+  text-wrap: balance;
+}
+
+code, .mono, table.data td, table.data th, .stat-n {
+  font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { color: var(--accent-ink); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+/* ---------------------------------------------------------------- shell */
+.shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px 96px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 56px;
+}
+@media (min-width: 1000px) {
+  .shell { grid-template-columns: 210px minmax(0, 1fr); }
+}
+
+/* ------------------------------------------------------------- masthead */
+.masthead {
+  grid-column: 1 / -1;
+  border-bottom: 3px solid var(--ink);
+  padding: 56px 0 20px;
+  margin-bottom: 40px;
+}
+.eyebrow {
+  font-family: Archivo, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.masthead h1 {
+  font-size: clamp(34px, 6vw, 54px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  margin: 12px 0 14px;
+}
+.masthead p {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--ink-2);
+  font-size: 18px;
+}
+
+/* -------------------------------------------------------------- toc rail */
+.rail { display: none; }
+@media (min-width: 1000px) {
+  .rail {
+    display: block;
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    padding-bottom: 24px;
+  }
+}
+.rail ol { list-style: none; margin: 0; padding: 0; counter-reset: r; }
+.rail li { counter-increment: r; }
+.rail a {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 6px;
+  padding: 5px 0;
+  font-family: Archivo, sans-serif;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+  text-decoration: none;
+  border-top: var(--grid);
+}
+.rail li:first-child a { border-top: 0; }
+.rail a::before {
+  content: counter(r, decimal-leading-zero);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  color: var(--ink-3);
+  padding-top: 2px;
+}
+.rail a:hover { color: var(--accent); }
+
+/* ------------------------------------------------------------- sections */
+main { min-width: 0; }
+section { margin-bottom: 64px; scroll-margin-top: 24px; }
+section > h2 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 6px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--accent);
+  display: inline-block;
+}
+section > h3 {
+  font-size: clamp(22px, 3.2vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  margin: 14px 0 16px;
+  max-width: 22ch;
+}
+p, ul, ol { max-width: var(--measure); }
+p { margin: 0 0 16px; }
+ul, ol { margin: 0 0 16px; padding-left: 20px; }
+li { margin-bottom: 7px; }
+li::marker { color: var(--ink-3); }
+strong { font-weight: 600; }
+
+.lede { font-size: 19px; color: var(--ink-2); }
+
+/* ------------------------------------------------------------ stat rail */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  margin: 0 0 28px;
+}
+.stat { background: var(--surface); padding: 14px 14px 12px; }
+.stat-n {
+  display: block;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.stat-l {
+  display: block;
+  font-family: Archivo, sans-serif;
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-top: 3px;
+}
+
+/* --------------------------------------------------------- layer stack */
+.stack { display: flex; flex-direction: column; gap: 0; margin: 0 0 28px; }
+.layer {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 18px;
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+}
+.stack .layer:last-child { border-bottom: 1px solid var(--rule); }
+.layer-n {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  padding-top: 4px;
+  letter-spacing: 0.04em;
+}
+.layer h4 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0 0 5px;
+  letter-spacing: -0.01em;
+}
+.layer p { margin: 0; font-size: 16px; color: var(--ink-2); }
+.layer .path {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: var(--ink-3);
+  display: block;
+  margin-top: 6px;
+}
+
+/* --------------------------------------------------------------- tables */
+.scroller { overflow-x: auto; margin: 0 0 24px; border: 1px solid var(--rule); background: var(--surface); }
+table.data { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 14px; }
+table.data th, table.data td {
+  text-align: left;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--rule-soft);
+  vertical-align: top;
+}
+table.data thead th {
+  font-family: Archivo, sans-serif;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+table.data tbody tr:last-child td { border-bottom: 0; }
+table.data td:first-child { font-weight: 600; color: var(--ink); white-space: nowrap; }
+table.data td.wrap { font-family: "Source Serif 4", serif; white-space: normal; color: var(--ink-2); font-weight: 400; }
+table.data td.num { text-align: right; color: var(--ink-2); }
+
+/* ---------------------------------------------------------------- notes */
+.note {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-wash);
+  padding: 14px 18px;
+  margin: 0 0 24px;
+  max-width: var(--measure);
+}
+.note.warn { border-left-color: var(--warn); background: var(--warn-wash); }
+.note.stop { border-left-color: var(--stop); background: var(--stop-wash); }
+.note p { margin: 0; font-size: 16px; }
+.note p + p { margin-top: 10px; }
+.note-k {
+  display: block;
+  font-family: Archivo, sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+  color: var(--accent-ink);
+}
+.note.warn .note-k { color: var(--warn); }
+.note.stop .note-k { color: var(--stop); }
+
+/* ----------------------------------------------------------------- code */
+pre {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--rule);
+  padding: 14px 16px;
+  overflow-x: auto;
+  margin: 0 0 24px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+pre code { font-size: inherit; color: var(--ink-2); }
+p code, li code, td code {
+  background: var(--surface-2);
+  padding: 1px 5px;
+  font-size: 0.85em;
+  border-radius: 2px;
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- pills */
+.pill {
+  display: inline-block;
+  font-family: Archivo, sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.pill.ok   { background: var(--good-wash); color: var(--good); }
+.pill.web  { background: var(--accent-wash); color: var(--accent-ink); }
+.pill.no   { background: var(--surface-2); color: var(--ink-3); }
+.pill.warn { background: var(--warn-wash); color: var(--warn); }
+
+/* -------------------------------------------------------------- columns */
+.two {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 40px;
+  max-width: none;
+}
+@media (min-width: 760px) { .two { grid-template-columns: 1fr 1fr; } }
+.two > div > h4 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.two ul { max-width: none; font-size: 15.5px; }
+
+/* --------------------------------------------------------------- footer */
+.colophon {
+  grid-column: 1 / -1;
+  border-top: 3px solid var(--ink);
+  padding-top: 18px;
+  margin-top: 24px;
+  font-size: 13px;
+  color: var(--ink-3);
+  font-family: Archivo, sans-serif;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+html { scroll-behavior: smooth; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="masthead">
+    <span class="eyebrow">What you have · how it works · how to extend it</span>
+    <h1>Business Profile Handbook</h1>
+    <p class="lede">A working replica of Google Business Profile: the public listing anyone can find, the private dashboard that manages it, and a phone app — all from one codebase, on top of one database that enforces its own rules.</p>
+  </header>
+
+  <nav class="rail" aria-label="Contents">
+    <ol>
+      <li><a href="#have">What you have</a></li>
+      <li><a href="#shape">The shape of it</a></li>
+      <li><a href="#db">The database</a></li>
+      <li><a href="#core">The shared core</a></li>
+      <li><a href="#registry">The registry</a></li>
+      <li><a href="#public">Public side</a></li>
+      <li><a href="#dash">The dashboard</a></li>
+      <li><a href="#app">The phone app</a></li>
+      <li><a href="#roles">Who can do what</a></li>
+      <li><a href="#writes">How a write works</a></li>
+      <li><a href="#tests">How it is tested</a></li>
+      <li><a href="#run">Running it</a></li>
+      <li><a href="#extend">Extending it</a></li>
+      <li><a href="#limits">Limits &amp; next steps</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <!-- ============================================================ 01 -->
+    <section id="have">
+      <h2>01 — What you have</h2>
+      <h3>Three products, one system</h3>
+
+      <div class="stats" role="list">
+        <div class="stat" role="listitem"><span class="stat-n">67</span><span class="stat-l">Tables</span></div>
+        <div class="stat" role="listitem"><span class="stat-n">131</span><span class="stat-l">RLS policies</span></div>
+        <div class="stat" role="listitem"><span class="stat-n">45</span><span class="stat-l">Triggers</span></div>
+        <div class="stat" role="listitem"><span class="stat-n">136</span><span class="stat-l">Core functions</span></div>
+        <div class="stat" role="listitem"><span class="stat-n">80</span><span class="stat-l">Server actions</span></div>
+        <div class="stat" role="listitem"><span class="stat-n">54</span><span class="stat-l">Screens</span></div>
+        <div class="stat" role="listitem"><span class="stat-n">233</span><span class="stat-l">Test checks</span></div>
+        <div class="stat" role="listitem"><span class="stat-n">20.6k</span><span class="stat-l">Lines written</span></div>
+      </div>
+
+      <p>Everything a merchant can control about how their business appears, plus everything a customer can do with it. Concretely:</p>
+
+      <div class="two">
+        <div>
+          <h4>The public side</h4>
+          <ul>
+            <li>Search and category browse, with rating, open-now and location filters</li>
+            <li>A business profile with nine tabs — overview, reviews, photos, menu, products, services, updates, Q&amp;A, about</li>
+            <li>Write a review, add a photo, ask or answer a question, message the business, save it, suggest a correction</li>
+            <li>Your account page and saved lists</li>
+          </ul>
+        </div>
+        <div>
+          <h4>The private side</h4>
+          <ul>
+            <li>18 dashboard sections, from performance charts to who has access</li>
+            <li>Every field Google lets you edit — 121 attributes across 17 groups, special and “more” hours, service areas, social links, closures</li>
+            <li>Add a business, with duplicate detection and claiming</li>
+            <li>An iOS/Android app covering the same ground, shaped for a phone</li>
+          </ul>
+        </div>
+      </div>
+
+      <p><strong>Desktop</strong> is the web app — it is responsive and installable as a PWA, so there is no separate desktop build to maintain.</p>
+    </section>
+
+    <!-- ============================================================ 02 -->
+    <section id="shape">
+      <h2>02 — The shape of it</h2>
+      <h3>Four layers, each one narrow</h3>
+
+      <p>This is where the modularity actually lives. Each layer knows only about the one below it, so you can change any of them without touching the others.</p>
+
+      <div class="stack">
+        <div class="layer">
+          <span class="layer-n">L1</span>
+          <div>
+            <h4>Postgres — the authority</h4>
+            <p>Every table has row-level security. Authorisation is <em>not</em> in the app: the database decides who reads and writes what, so a bug in a screen cannot leak another business’s inbox.</p>
+            <span class="path">supabase/migrations/ · 17 files</span>
+          </div>
+        </div>
+        <div class="layer">
+          <span class="layer-n">L2</span>
+          <div>
+            <h4>@gbp/core — the shared layer</h4>
+            <p>Generated types, 15 query modules, the permissions matrix, the opening-hours engine, formatting, and the section registry. No screen anywhere contains a query.</p>
+            <span class="path">packages/core/src/ · 136 functions</span>
+          </div>
+        </div>
+        <div class="layer">
+          <span class="layer-n">L3</span>
+          <div>
+            <h4>The apps</h4>
+            <p>Next.js for the public site and dashboard; Expo for iOS and Android. Both call the same core functions — only session storage differs (cookies vs AsyncStorage).</p>
+            <span class="path">apps/web/ · apps/mobile/</span>
+          </div>
+        </div>
+        <div class="layer">
+          <span class="layer-n">L4</span>
+          <div>
+            <h4>Verification</h4>
+            <p>Five test suites that run against a real database and a real browser, not mocks. They exist because a whole class of bug only appears against the real thing.</p>
+            <span class="path">supabase/tests/ · scripts/</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="note">
+        <span class="note-k">Why this matters</span>
+        <p>Because the database is the authority, adding a new app — a kiosk, a partner API, a second phone client — means writing a UI, not re-implementing security. And because everything goes through the core, the web and the phone cannot drift apart.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ 03 -->
+    <section id="db">
+      <h2>03 — The database</h2>
+      <h3>67 tables, grouped by what they are for</h3>
+
+      <div class="scroller">
+        <table class="data">
+          <thead>
+            <tr><th>Group</th><th class="num">Tables</th><th>What it holds</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Identity &amp; access</td><td class="num">9</td><td class="wrap">People, business accounts, location groups, the listings themselves, membership, invitations, verification attempts, internal labels</td></tr>
+            <tr><td>What the listing says</td><td class="num">9</td><td class="wrap">Categories, attributes, opening hours, special hours, service areas, links, notices</td></tr>
+            <tr><td>Media</td><td class="num">2</td><td class="wrap">Photos and videos from owners and customers in one table, plus the report queue</td></tr>
+            <tr><td>Reviews &amp; Q&amp;A</td><td class="num">9</td><td class="wrap">Reviews, owner replies, attached photos, helpful votes, reports, questions, answers, votes</td></tr>
+            <tr><td>Posts</td><td class="num">3</td><td class="wrap">Updates, offers, events, product spotlights, with per-post daily metrics</td></tr>
+            <tr><td>What you sell</td><td class="num">8</td><td class="wrap">Product collections and products, service groups and services, menus, sections, items</td></tr>
+            <tr><td>Bookings</td><td class="num">6</td><td class="wrap">Staff and resources, weekly availability, exceptions, appointments, status history</td></tr>
+            <tr><td>Messaging</td><td class="num">4</td><td class="wrap">Conversations, messages, welcome/away settings, saved replies</td></tr>
+            <tr><td>Performance</td><td class="num">6</td><td class="wrap">Raw interactions, daily rollups, search terms, direction origins, calls by hour, benchmarks</td></tr>
+            <tr><td>Public &amp; platform</td><td class="num">11</td><td class="wrap">Saved lists, follows, suggested edits, reports, notifications, preferences, devices, audit log</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Three things are worth knowing about how it behaves:</p>
+
+      <ul>
+        <li><strong>Rollups are triggers, not app code.</strong> Rating averages, histograms, photo counts, follower counts, inbox previews and unread badges are maintained by the database. They cannot drift when a write comes in through a different path.</li>
+        <li><strong>Constraints encode the rules.</strong> One review per person per business. One primary category, one cover photo, one logo, one primary owner. An event post must have both dates. These are enforced in Postgres, so no client can get around them.</li>
+        <li><strong>Reference data ships in migrations.</strong> The 24 categories and 121 attributes are things a production deployment needs, so they live in migration 015 — not in the demo seed, which only carries three example businesses.</li>
+      </ul>
+
+      <div class="note">
+        <span class="note-k">Opening hours</span>
+        <p>Hours are one row per open period, so a lunch break is two rows and a closed day is none. That shape handles split shifts, overnight periods that run past midnight, holiday overrides and “more hours” (kitchen, delivery, drive-through) without any special cases. The same rules are implemented twice — <code>is_open_at()</code> in SQL for search, and <code>getOpenState()</code> in TypeScript so the browser shows the visitor’s real clock — and both are pinned to the same thirteen test cases.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ 04 -->
+    <section id="core">
+      <h2>04 — The shared core</h2>
+      <h3>The one place the apps agree</h3>
+
+      <p><code>@gbp/core</code> is the reason there is one product and not three. Every screen on the web and every screen on the phone calls into it.</p>
+
+      <div class="scroller">
+        <table class="data">
+          <thead><tr><th>Module</th><th class="num">Fns</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>listing</td><td class="num">18</td><td class="wrap">Categories, special hours, service areas, links, labels, closure state</td></tr>
+            <tr><td>settings</td><td class="num">21</td><td class="wrap">Messaging setup, notification preferences, collections, menu structure, booking capacity, groups</td></tr>
+            <tr><td>locations</td><td class="num">11</td><td class="wrap">Reading and editing a listing, hours, attributes, the listings you manage</td></tr>
+            <tr><td>media</td><td class="num">10</td><td class="wrap">Photos by category, cover and logo, moderation, upload</td></tr>
+            <tr><td>commerce</td><td class="num">10</td><td class="wrap">Products, services and the menu</td></tr>
+            <tr><td>lifecycle</td><td class="num">9</td><td class="wrap">Creating a business, duplicate detection, claiming, publishing, ownership transfer</td></tr>
+            <tr><td>messages</td><td class="num">9</td><td class="wrap">Conversations, sending, read state, quick replies</td></tr>
+            <tr><td>insights</td><td class="num">8</td><td class="wrap">Metrics, date ranges, search terms, call and direction breakdowns, tracking</td></tr>
+            <tr><td>reviews</td><td class="num">8</td><td class="wrap">Listing, filtering, replying, reporting, the rating breakdown</td></tr>
+            <tr><td>members, notifications, bookings, posts, qa, search</td><td class="num">32</td><td class="wrap">Access and invitations, the bell and audit log, appointments and slots, posts, questions, the search RPC</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Alongside the queries sit four things that are not queries:</p>
+      <ul>
+        <li><code>permissions.ts</code> — the role matrix, used to <em>hide</em> what someone cannot do. The database still enforces it.</li>
+        <li><code>hours.ts</code> — the opening-hours engine, plus formatting (<span class="mono">1 – 5 PM</span>, not <span class="mono">1 PM – 5 PM</span>).</li>
+        <li><code>format.ts</code> — prices, ratings, distances, phone numbers, relative time.</li>
+        <li><code>sections.ts</code> — the registry, which is important enough to have its own section below.</li>
+      </ul>
+
+      <div class="note">
+        <span class="note-k">Types are generated, not written</span>
+        <p><code>pnpm db:types</code> introspects the live schema and emits every table’s row/insert/update shape, all 35 enums, all 123 foreign keys and typed RPC signatures. That is what makes embedded queries safe — TypeScript knows whether a joined relation comes back as an object or an array, and says so at compile time.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ 05 -->
+    <section id="registry">
+      <h2>05 — The registry</h2>
+      <h3>One array describes the whole dashboard</h3>
+
+      <p>This is the most useful piece of modularity in the build. Every dashboard section is one entry in one array:</p>
+
+<pre><code>{
+  id: 'reviews',
+  label: 'Reviews',
+  blurb: 'Read and reply to every review. Unreplied ones come first.',
+  icon: 'star',
+  capability: 'reply_to_reviews',
+  group: 'engage',
+  badgeKey: 'unreplied_reviews',
+  mobileTab: 2,
+}</code></pre>
+
+      <p>Five separate things read that array and cannot disagree with each other:</p>
+      <ul>
+        <li>the <strong>web sidebar</strong> — grouping, icons, badges, and which links to hide by role</li>
+        <li>the <strong>phone tab bar</strong> — which four sections get a permanent tab</li>
+        <li>the <strong>phone “More” list</strong> — everything that does not</li>
+        <li>the <strong>role matrix table</strong> on Users &amp; permissions, generated live</li>
+        <li>the <strong>marketing page</strong> that pitches what the dashboard contains</li>
+      </ul>
+
+      <p>Adding a section means adding one entry and one page file. It appears in the sidebar, on the phone, in the permissions grid and on the marketing page automatically — correctly grouped, correctly badged, and hidden from roles that should not see it.</p>
+    </section>
+
+    <!-- ============================================================ 06 -->
+    <section id="public">
+      <h2>06 — The public side</h2>
+      <h3>What everybody sees</h3>
+
+      <div class="scroller">
+        <table class="data">
+          <thead><tr><th>Route</th><th>What it is</th></tr></thead>
+          <tbody>
+            <tr><td>/</td><td class="wrap">Discovery: search, category grid, highly-rated and recent shelves</td></tr>
+            <tr><td>/search</td><td class="wrap">Results with rating, open-now and category filters — all URL-driven, so a result set is shareable</td></tr>
+            <tr><td>/place/[slug]</td><td class="wrap">The business profile. Nine tabs, and a tab only appears when there is something behind it</td></tr>
+            <tr><td>/place/[slug]/suggest</td><td class="wrap">Suggest a correction; it lands on the owner’s dashboard with the current value beside the proposed one</td></tr>
+            <tr><td>/r/[code]</td><td class="wrap">The short review link a merchant shares — opens the profile with the review box already open</td></tr>
+            <tr><td>/saved</td><td class="wrap">Saved places, grouped into lists</td></tr>
+            <tr><td>/account</td><td class="wrap">Your reviews, photos, answers and follows</td></tr>
+            <tr><td>/business</td><td class="wrap">The pitch page, listing every dashboard section from the registry</td></tr>
+            <tr><td>/signin · /signup</td><td class="wrap">One account for both leaving reviews and running a business</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <span class="note-k">The loop that closes</span>
+        <p>Every action button on a profile — directions, call, website, message, book, share — records an interaction before it navigates. That write lands in the raw event stream and increments the day’s rollup in the same transaction. The visitor’s tap and the merchant’s Performance chart are literally the same event, rather than two systems that have to be reconciled.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ 07 -->
+    <section id="dash">
+      <h2>07 — The dashboard</h2>
+      <h3>Eighteen sections, in five groups</h3>
+
+      <div class="scroller">
+        <table class="data">
+          <thead><tr><th>Section</th><th>What you do there</th><th>Min. role</th></tr></thead>
+          <tbody>
+            <tr><td>Home</td><td class="wrap">What needs you today, then the last 28 days. Tasks come first — the screen exists to be acted on</td><td>Site manager</td></tr>
+            <tr><td>Performance</td><td class="wrap">Views, actions, how people searched, top search terms, where directions start, calls by hour</td><td>Site manager</td></tr>
+            <tr><td>Reviews</td><td class="wrap">Read, filter, sort, reply, edit a reply, report. Opens on what needs an answer</td><td>Site manager</td></tr>
+            <tr><td>Messages</td><td class="wrap">Two-pane inbox, saved replies, welcome and away messages</td><td>Site manager</td></tr>
+            <tr><td>Q&amp;A</td><td class="wrap">Answer public questions; your answer is badged as the owner’s</td><td>Site manager</td></tr>
+            <tr><td>Bookings</td><td class="wrap">Confirm, decline, complete, no-show; staff and weekly availability</td><td>Manager</td></tr>
+            <tr><td>Posts</td><td class="wrap">Updates, offers and events, with per-post views and clicks</td><td>Site manager</td></tr>
+            <tr><td>Photos</td><td class="wrap">Upload, set cover and logo, approve customer photos, delete</td><td>Site manager</td></tr>
+            <tr><td>Business information</td><td class="wrap">Six tabs: basics, contact &amp; links, location &amp; areas, hours, attributes, advanced</td><td>Manager</td></tr>
+            <tr><td>Products</td><td class="wrap">Catalogue and collections</td><td>Manager</td></tr>
+            <tr><td>Services</td><td class="wrap">Custom services plus the ones your category suggests, in one click</td><td>Manager</td></tr>
+            <tr><td>Menu</td><td class="wrap">Menus, sections, dishes, prices, dietary tags</td><td>Manager</td></tr>
+            <tr><td>Locations</td><td class="wrap">Every listing in the account, and the groups they sit in</td><td>Site manager</td></tr>
+            <tr><td>Users &amp; permissions</td><td class="wrap">Invite, change role, remove, and a live grid of what each role can reach</td><td>Owner</td></tr>
+            <tr><td>Verification</td><td class="wrap">Status, the five methods and what each needs, attempt history</td><td>Manager</td></tr>
+            <tr><td>Notifications</td><td class="wrap">What happened, and what reaches you by which channel</td><td>Site manager</td></tr>
+            <tr><td>Activity log</td><td class="wrap">Who changed what, written by every action in the same request</td><td>Manager</td></tr>
+            <tr><td>Settings</td><td class="wrap">Account details, ownership transfer, listing removal</td><td>Site manager</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Plus <strong>Add a business</strong> — a four-step wizard that checks for duplicates first and offers claiming instead, because duplicates are far cheaper to prevent than to merge.</p>
+    </section>
+
+    <!-- ============================================================ 08 -->
+    <section id="app">
+      <h2>08 — The phone app</h2>
+      <h3>Four tabs, plus everything else</h3>
+
+      <p>A tab bar stops being navigation past five entries. So the four things a merchant does daily get permanent tabs — <strong>Home, Reviews, Messages, Posts</strong> — and the other fourteen sections live behind <strong>More</strong>, grouped exactly as the web sidebar groups them, from the same registry.</p>
+
+      <p>Android patterns are built once and used everywhere: touch ripple, top app bar, floating action button, snackbars, bottom sheets, 56dp list rows, segmented controls, pull-to-refresh, and a confirm sheet before anything destructive. On iOS the same components fall back to that platform’s conventions.</p>
+
+      <div class="two">
+        <div>
+          <h4>Better on a phone</h4>
+          <ul>
+            <li><strong>Photos</strong> — take one or pick several, set cover or logo, approve customer photos. The camera is in your hand while you are standing in the business</li>
+            <li><strong>Replying</strong> to reviews and messages — one field, one button, no navigation</li>
+            <li><strong>Confirming bookings</strong> — decisions, not data entry, and time-sensitive</li>
+            <li><strong>Answering questions</strong> — typing into one box</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Deliberately web-only</h4>
+          <ul>
+            <li>Restructuring: collections, service groups, menu sections, availability, location groups</li>
+            <li>Long forms: the attribute grid, special and “more” hours, service areas</li>
+            <li>Consequential actions: inviting people, changing roles, transferring ownership, removing a listing</li>
+          </ul>
+        </div>
+      </div>
+
+      <p>Where a screen is web-only, the app says so and links across — rather than shipping a cramped editor nobody would use. Full walkthrough in <code>docs/mobile-app.md</code>.</p>
+    </section>
+
+    <!-- ============================================================ 09 -->
+    <section id="roles">
+      <h2>09 — Who can do what</h2>
+      <h3>Four roles, enforced in Postgres</h3>
+
+      <div class="scroller">
+        <table class="data">
+          <thead>
+            <tr><th>Can…</th><th>Site manager</th><th>Manager</th><th>Owner</th><th>Primary owner</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Reply, post, upload, answer</td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td></tr>
+            <tr><td>See performance</td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td></tr>
+            <tr><td>Edit business information</td><td><span class="pill no">No</span></td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td></tr>
+            <tr><td>Products, services, menu, bookings</td><td><span class="pill no">No</span></td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td></tr>
+            <tr><td>Manage people</td><td><span class="pill no">No</span></td><td><span class="pill no">No</span></td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td></tr>
+            <tr><td>Remove the listing</td><td><span class="pill no">No</span></td><td><span class="pill no">No</span></td><td><span class="pill ok">Yes</span></td><td><span class="pill ok">Yes</span></td></tr>
+            <tr><td>Transfer ownership</td><td><span class="pill no">No</span></td><td><span class="pill no">No</span></td><td><span class="pill no">No</span></td><td><span class="pill ok">Yes</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Access can be granted at the <strong>account</strong> level (covering every listing) or per <strong>listing</strong>. Your effective role is the stronger of the two, resolved by one database function that every policy calls — so the matrix exists in exactly one place.</p>
+
+      <div class="note">
+        <span class="note-k">There is exactly one primary owner</span>
+        <p>Enforced by a unique index, and transfers happen inside a database function that steps the outgoing owner down and promotes the new one together. An account can never end up with two primary owners, or none.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ 10 -->
+    <section id="writes">
+      <h2>10 — How a write works</h2>
+      <h3>One path, five checks</h3>
+
+      <p>Take “reply to a review” — every mutation in the dashboard follows the same path:</p>
+
+      <div class="stack">
+        <div class="layer">
+          <span class="layer-n">01</span>
+          <div><h4>The UI hides what you cannot do</h4><p>The reply box only renders if your role has <code>reply_to_reviews</code>. Nothing is enforced here — this is courtesy, not security.</p></div>
+        </div>
+        <div class="layer">
+          <span class="layer-n">02</span>
+          <div><h4>A server action authorises</h4><p>The action re-checks your role against the capability before touching anything, and returns a readable message if not.</p></div>
+        </div>
+        <div class="layer">
+          <span class="layer-n">03</span>
+          <div><h4>The database has final say</h4><p>The row-level security policy runs regardless. If the app were wrong, the write fails — it does not quietly succeed.</p></div>
+        </div>
+        <div class="layer">
+          <span class="layer-n">04</span>
+          <div><h4>Triggers keep the books</h4><p>Counters, previews, histograms and status history update themselves, in the same transaction as the write.</p></div>
+        </div>
+        <div class="layer">
+          <span class="layer-n">05</span>
+          <div><h4>The audit log records it</h4><p>Written in the same request, so Activity can never fall behind what actually happened.</p></div>
+        </div>
+      </div>
+
+      <p>There are <strong>80 server actions</strong> covering every mutation. They all log their real cause on failure rather than showing “something went wrong” — a habit adopted after a swallowed error cost an afternoon.</p>
+    </section>
+
+    <!-- ============================================================ 11 -->
+    <section id="tests">
+      <h2>11 — How it is tested</h2>
+      <h3>Five suites, 233 checks, no mocks</h3>
+
+      <div class="scroller">
+        <table class="data">
+          <thead><tr><th>Suite</th><th class="num">Checks</th><th>Runs against</th><th>Catches</th></tr></thead>
+          <tbody>
+            <tr><td>Unit</td><td class="num">114</td><td>Node</td><td class="wrap">Hours logic, formatting, the permission matrix</td></tr>
+            <tr><td>Schema</td><td class="num">25</td><td>Real Postgres</td><td class="wrap">Migrations apply in order, triggers roll up, constraints hold</td></tr>
+            <tr><td>RLS</td><td class="num">25</td><td>Real Postgres</td><td class="wrap">Anonymous, customer, owner and a second account each see exactly what they should</td></tr>
+            <tr><td>Integration</td><td class="num">43</td><td>Live API</td><td class="wrap">Every core query, plus the RLS boundaries through real tokens</td></tr>
+            <tr><td>Browser</td><td class="num">26</td><td>Chromium</td><td class="wrap">All 18 sections load; mutations reach the public profile; roles hold</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>The integration and browser suites exist because a whole class of bug only appears against the real thing. They found several that mocks would have hidden:</p>
+
+      <ul>
+        <li><strong>Ratings would have frozen in production.</strong> Rollup triggers ran as the customer, so RLS filtered their update — a customer could write a review, but the rating average never moved.</li>
+        <li><strong>Creating an account failed on its own <code>RETURNING</code> clause</strong> — membership grants read access, and there is no membership yet.</li>
+        <li><strong>Four of five chart colours were silently dropped</strong>, because Tailwind tree-shakes theme variables it cannot see referenced, and the charts build theirs dynamically.</li>
+        <li><strong>The dashboard listed every published business on the platform</strong> — the query leaned on RLS, but the read policy correctly allows anyone to read a published listing. Membership had to be an explicit filter.</li>
+      </ul>
+
+      <p>Each has a regression test that fails without the fix. All five suites run in CI on every push, alongside the web build and the mobile bundle.</p>
+    </section>
+
+    <!-- ============================================================ 12 -->
+    <section id="run">
+      <h2>12 — Running it</h2>
+      <h3>With Docker, or without</h3>
+
+      <p>The Supabase CLI needs Docker. If you have it:</p>
+<pre><code>pnpm install
+supabase start
+supabase db reset      # applies all 17 migrations + seed
+pnpm dev:web           # localhost:3000</code></pre>
+
+      <p>If you do not, the repo ships an equivalent backend that needs no Docker at all — Postgres, PostgREST, and a small gateway that serves the same <code>/rest/v1</code> and <code>/auth/v1</code> surface, including real bcrypt password auth:</p>
+<pre><code>pnpm stack:up          # prints the URL and anon key
+pnpm dev:web
+pnpm dev:mobile        # scan the QR with Expo Go</code></pre>
+
+      <p>The apps run unmodified against either. Tests:</p>
+<pre><code>pnpm test:db           # migrations + schema + RLS, from scratch
+pnpm test:integration  # every core query against a live API
+pnpm test:e2e          # browser: sections, dashboard, public flows
+pnpm typecheck         # all three packages</code></pre>
+
+      <p>Demo accounts — password <code>password123</code> for all:</p>
+      <div class="scroller">
+        <table class="data">
+          <thead><tr><th>Email</th><th>Who they are</th></tr></thead>
+          <tbody>
+            <tr><td>maya@northsidecoffee.test</td><td class="wrap">Primary owner of two coffee shops</td></tr>
+            <tr><td>deb@northsidecoffee.test</td><td class="wrap">Manager on the same account — cannot manage users</td></tr>
+            <tr><td>sam@riverstonedental.test</td><td class="wrap">Owner of a separate dental practice</td></tr>
+            <tr><td>jordan@example.test</td><td class="wrap">A customer: reviews and saved places, no business</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Signing in as Maya and then as Deb is the fastest way to see the role matrix working.</p>
+    </section>
+
+    <!-- ============================================================ 13 -->
+    <section id="extend">
+      <h2>13 — Extending it</h2>
+      <h3>Four recipes that cover most changes</h3>
+
+      <div class="two">
+        <div>
+          <h4>Add a field to a listing</h4>
+          <ol>
+            <li>New migration: <code>alter table locations add column …</code></li>
+            <li><code>pnpm db:types</code> — types regenerate</li>
+            <li>Add the input to the right Business-information tab</li>
+            <li>The patch-based update action picks it up automatically</li>
+          </ol>
+        </div>
+        <div>
+          <h4>Add a dashboard section</h4>
+          <ol>
+            <li>One entry in <code>sections.ts</code></li>
+            <li>One <code>page.tsx</code> under the section id</li>
+            <li>Sidebar, phone “More”, permissions grid and marketing page update themselves</li>
+          </ol>
+        </div>
+        <div>
+          <h4>Add a whole feature</h4>
+          <ol>
+            <li>Migration for the tables, plus RLS policies using <code>has_location_access()</code></li>
+            <li>A query module in <code>packages/core/src/queries/</code></li>
+            <li>Server actions for the writes</li>
+            <li>Screens on web and, if it suits a phone, mobile</li>
+          </ol>
+        </div>
+        <div>
+          <h4>Add an attribute or category</h4>
+          <ol>
+            <li>One row in the reference-data migration</li>
+            <li>It appears in the searchable attribute grid, on the public profile and in search filters — no code</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="note">
+        <span class="note-k">The rule that keeps it modular</span>
+        <p>No screen contains a query, and no query contains an authorisation decision. Screens call the core; the core calls the database; the database decides. Break that and the layers stop being independent.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ 14 -->
+    <section id="limits">
+      <h2>14 — Limits &amp; next steps</h2>
+      <h3>What is not done, honestly</h3>
+
+      <div class="note warn">
+        <span class="note-k">Needs configuration before production</span>
+        <p><strong>Photo storage.</strong> Uploads write to disk on the local stack. Production needs a Supabase project with a <code>location-media</code> bucket and a service-role key — that is config, not code; the upload route already handles both paths.</p>
+        <p><strong>Email and push.</strong> Notification rows are written and preferences are respected, but nothing delivers them yet. Wiring an email provider and Expo push is the next piece of work.</p>
+      </div>
+
+      <p>Deliberately not built, with reasons:</p>
+      <ul>
+        <li><strong>Website Builder</strong> and <strong>Call History</strong> — Google retired both.</li>
+        <li><strong>Reserve with Google, food-ordering partners</strong> — third-party integrations, not profile features.</li>
+        <li><strong>Street View / 360°</strong> — needs Google’s capture pipeline.</li>
+        <li><strong>Hotel-class fields</strong> — a separate product surface with its own taxonomy.</li>
+        <li><strong>Ads</strong> — an advertising product, not part of a business profile.</li>
+      </ul>
+
+      <p>Smaller things still open: CSV export of performance, editing a live post, post scheduling UI, category benchmarks, and bulk location upload by spreadsheet. All are noted in <code>docs/gbp-parity.md</code>, which maps the entire editable surface of Google Business Profile against what is built.</p>
+
+      <div class="note">
+        <span class="note-k">Where to read next</span>
+        <p><code>docs/architecture.md</code> for the three decisions that shape the codebase · <code>docs/database.md</code> for all 67 tables · <code>docs/dashboard.md</code> for every section in detail · <code>docs/public-profile.md</code> for the visitor side · <code>docs/mobile-app.md</code> for the app · <code>docs/gbp-parity.md</code> for the parity map · <code>docs/local-stack.md</code> for the Docker-free backend.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="colophon">
+    <span>Branch <span class="mono">claude/google-business-rebuild-mt2qs7</span></span>
+    <span>9 commits</span>
+    <span>17 migrations · 67 tables · 131 policies</span>
+    <span>233 test checks, all passing</span>
+  </footer>
+
+</div>
+</body>
+</html>
