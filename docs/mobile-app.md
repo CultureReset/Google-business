@@ -201,9 +201,95 @@ Building a release:
 
 ```bash
 pnpm --filter @gbp/mobile exec expo export --platform android
-# or, for a store build:
-eas build --platform android
 ```
+
+That produces a JS bundle, which is what CI checks. A *store* build is a
+different thing — see below.
+
+---
+
+## Shipping to Google Play
+
+### The artwork
+
+Every icon, the adaptive foreground, the splash mark, the notification icon
+and the web favicon are generated from a single vector description in
+`apps/mobile/scripts/make-icons.mjs`, so they cannot drift apart:
+
+```bash
+pnpm --filter @gbp/mobile icons
+```
+
+| File | Used by | Notes |
+|---|---|---|
+| `assets/icon.png` (1024²) | Play listing, iOS app icon | opaque; the store and iOS apply their own mask |
+| `assets/adaptive-icon.png` (1024²) | Android launcher foreground | transparent, mark inside the 66% safe zone, composited over `#1b5e8c` |
+| `assets/splash-icon.png` (1024²) | launch screen | transparent; the ground comes from `splash.backgroundColor` |
+| `assets/notification-icon.png` (192²) | Android status bar | white-on-transparent, as Android requires |
+| `assets/favicon.png` (96²) | `expo start --web` | |
+
+To rebrand, change `INK`/`PAPER` or the shape in `markAt()` and re-run — every
+density Android and iOS ask for is derived from that one description.
+
+### Identity and versions
+
+Set in `app.json`:
+
+- **Package name** `app.businessprofile.mobile` — this is permanent once the
+  first build is uploaded to Play. Change it *before* the first upload if you
+  want your own domain.
+- **`version`** `1.0.0` is the user-visible name.
+  **`android.versionCode`** `1` is the integer Play sorts on; it must increase
+  on every upload. The `production` EAS profile has `autoIncrement: true`, so
+  EAS manages it for you.
+- **Permissions** are declared explicitly: `CAMERA`, `READ_MEDIA_IMAGES` and
+  `POST_NOTIFICATIONS`. `RECORD_AUDIO` is in `blockedPermissions` because
+  `expo-image-picker` pulls it in by default and the app never records audio —
+  Play asks you to justify every permission you request.
+
+### Build profiles
+
+`apps/mobile/eas.json` defines three:
+
+| Profile | Output | For |
+|---|---|---|
+| `development` | APK + dev client | debugging on a real device |
+| `preview` | APK, internal distribution | handing a build to testers directly |
+| `production` | AAB (Android App Bundle) | the Play Store — Play only accepts AAB |
+
+```bash
+pnpm --filter @gbp/mobile build:android:preview   # APK for testers
+pnpm --filter @gbp/mobile build:android           # AAB for Play
+pnpm --filter @gbp/mobile submit:android          # upload to the internal track
+```
+
+The submit profile targets the **internal** track with `releaseStatus: draft`,
+so nothing reaches the public without you promoting it in the Play Console.
+
+### What you still have to do yourself
+
+These need your accounts and cannot be committed to a repo:
+
+1. **A Google Play developer account** (one-time registration fee) and an app
+   created in the Play Console under the package name above.
+2. **A signing key.** `eas build` generates and stores one for you on first run,
+   or you can upload your own keystore. Either way Play App Signing holds the
+   final key — losing your upload key is recoverable, so let EAS keep it.
+3. **A service-account JSON** from Google Cloud, granted release permissions in
+   the Play Console, referenced from `submit.production.android.serviceAccountKeyPath`
+   — that is what lets `eas submit` upload without a browser.
+4. **Store listing content**: short description (80 chars), full description
+   (4000), at least two phone screenshots, a 512×512 icon and a 1024×500 feature
+   graphic. The screenshots can come straight from the running app.
+5. **A privacy policy URL** and the Data safety form. The app collects an email
+   address, business content and photos, and stores them in your Postgres — the
+   form asks you to declare exactly that.
+6. **Backend environment variables** in the EAS profiles:
+   `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` pointing at
+   your production project, not the local stack.
+
+Points 1–3 are account setup; 4–6 are content and configuration. Nothing in the
+code is blocking.
 
 ## Notes on the codebase
 
