@@ -52,7 +52,6 @@ export const DASHBOARD_SECTIONS: DashboardSection[] = [
     icon: 'chart',
     capability: 'view_insights',
     group: 'overview',
-    mobileTab: 5,
   },
   {
     id: 'reviews',
@@ -199,6 +198,13 @@ export function sectionById(id: string): DashboardSection | undefined {
 export const MOBILE_TABS = DASHBOARD_SECTIONS
   .filter((s) => s.mobileTab !== undefined)
   .sort((a, b) => (a.mobileTab ?? 99) - (b.mobileTab ?? 99));
+
+/**
+ * Sections that are NOT on the mobile tab bar. The phone shows four primary
+ * tabs plus a "More" tab listing everything else -- past four or five, a tab bar
+ * stops being navigation and starts being a menu.
+ */
+export const MOBILE_MORE_SECTIONS = DASHBOARD_SECTIONS.filter((s) => s.mobileTab === undefined);
 
 /** The tabs the PUBLIC profile page shows, in order. */
 export const PROFILE_TABS = [

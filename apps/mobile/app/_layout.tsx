@@ -20,6 +20,15 @@ export default function RootLayout() {
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="signin" options={{ title: 'Sign in', presentation: 'modal' }} />
+          {/* Every section behind More draws its own app bar, so the navigator
+              does not add a second one. */}
+          {[
+            'performance', 'photos', 'questions', 'bookings', 'info', 'catalogue',
+            'products', 'services', 'menu', 'locations', 'users', 'verification',
+            'notifications', 'activity', 'settings',
+          ].map((name) => (
+            <Stack.Screen key={name} name={name} options={{ headerShown: false }} />
+          ))}
         </Stack>
       </SessionProvider>
     </SafeAreaProvider>

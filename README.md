@@ -109,4 +109,6 @@ More detail:
 - [`docs/database.md`](docs/database.md) — all 64 tables and why they exist
 - [`docs/dashboard.md`](docs/dashboard.md) — every section: how it looks, how it works
 - [`docs/public-profile.md`](docs/public-profile.md) — the side everybody sees
+- [`docs/mobile-app.md`](docs/mobile-app.md) — the Android app: flow, screens, UI/UX
+- [`docs/gbp-parity.md`](docs/gbp-parity.md) — everything Google Business Profile lets you edit, and where we stand
 - [`docs/local-stack.md`](docs/local-stack.md) — the Docker-free backend

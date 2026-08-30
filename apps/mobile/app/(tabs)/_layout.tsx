@@ -14,6 +14,7 @@ const GLYPH: Record<string, string> = {
   star: '★',
   chat: '✉',
   megaphone: '◉',
+  list: '☰',
 };
 
 export default function TabsLayout() {
@@ -28,8 +29,6 @@ export default function TabsLayout() {
     );
   }
   if (!session) return <Redirect href="/signin" />;
-
-  const order = MOBILE_TABS.map((s) => (s.id === '' ? 'index' : s.id));
 
   return (
     <Tabs
@@ -51,6 +50,7 @@ export default function TabsLayout() {
             name={name}
             options={{
               title: section.label,
+              headerShown: false,
               tabBarIcon: ({ color }) => (
                 <Text style={{ color, fontSize: 18 }}>{GLYPH[section.icon] ?? '•'}</Text>
               ),
@@ -58,6 +58,16 @@ export default function TabsLayout() {
           />
         );
       })}
+      {/* Everything past four tabs lives behind More: a tab bar with eighteen
+          entries is a menu wearing a tab bar's clothes. */}
+      <Tabs.Screen
+        name="more"
+        options={{
+          title: 'More',
+          headerShown: false,
+          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18 }}>{GLYPH.list}</Text>,
+        }}
+      />
     </Tabs>
   );
 }

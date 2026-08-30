@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
 import { ScrollView, View, RefreshControl, Pressable, Text } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { insights, formatCount, formatDelta, percentChange } from '@gbp/core';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
 import { Card, Title, Small, StatTile, Sparkline, EmptyState } from '@/components/ui';
+import { AppBar } from '@/components/material';
 
 export default function Performance() {
   const t = useTheme();
@@ -41,6 +42,7 @@ export default function Performance() {
 
   if (!current) return <EmptyState title="No business selected" />;
 
+
   const total = (k: Parameters<typeof insights.total>[1]) => insights.total(metrics, k);
   const delta = (k: Parameters<typeof insights.total>[1]) =>
     formatDelta(percentChange(insights.total(metrics, k), insights.total(prevMetrics, k)));
@@ -49,6 +51,8 @@ export default function Performance() {
   const maxTerm = Math.max(1, ...terms.map((x) => x.impressions));
 
   return (
+    <View style={{ flex: 1, backgroundColor: t.surface2 }}>
+    <AppBar title="Performance" subtitle={current.name} onBack={() => router.back()} />
     <ScrollView
       contentContainerStyle={{ padding: 16, gap: 12 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={t.accent} />}
@@ -104,5 +108,6 @@ export default function Performance() {
         )}
       </Card>
     </ScrollView>
+    </View>
   );
 }

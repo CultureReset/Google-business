@@ -25,6 +25,12 @@ const light = {
   dangerSoft: '#fdecea',
   star: '#f0a63a',
   series: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4'],
+  // Material specifics: the ripple that Android draws on press, and the
+  // snackbar's inverted surface.
+  rippleColor: 'rgba(20,24,29,0.10)',
+  snackbar: '#2c3540',
+  snackbarText: '#ffffff',
+  snackbarAction: '#8fc0f5',
 };
 
 const dark: typeof light = {
@@ -47,6 +53,11 @@ const dark: typeof light = {
   dangerSoft: '#2e1815',
   star: '#f0a63a',
   series: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181'],
+  rippleColor: 'rgba(238,242,246,0.12)',
+  // In dark mode the snackbar inverts: a light surface needs dark text.
+  snackbar: '#e4e9ee',
+  snackbarText: '#14181d',
+  snackbarAction: '#1a6dd4',
 };
 
 export type Theme = typeof light;

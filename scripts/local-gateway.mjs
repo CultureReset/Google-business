@@ -93,7 +93,8 @@ function json(res, status, body) {
     'Content-Type': 'application/json',
     'Content-Length': Buffer.byteLength(payload),
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': '*',
+    'Access-Control-Allow-Headers':
+      'authorization, apikey, content-type, prefer, x-client-info, accept-profile, content-profile, range',
     'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS',
   });
   res.end(payload);
@@ -108,7 +109,17 @@ async function readBody(req) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://127.0.0.1:${PORT}`);
 
-  if (req.method === 'OPTIONS') return json(res, 204, {});
+  // A 204 must not carry a body, and browsers reject the preflight if it does.
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': req.headers.origin ?? '*',
+      'Access-Control-Allow-Headers':
+        'authorization, apikey, content-type, prefer, x-client-info, accept-profile, content-profile, range',
+      'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS',
+      'Access-Control-Max-Age': '86400',
+    });
+    return res.end();
+  }
 
   // ------------------------------------------------------------------ auth
   if (url.pathname.startsWith('/auth/v1/')) {
@@ -188,10 +199,17 @@ const server = http.createServer(async (req, res) => {
     const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await readBody(req);
     const upstream = await fetch(target, { method: req.method, headers, body });
     const text = await upstream.text();
-    const out = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'content-range, content-location' };
+    const out = {};
     for (const [k, v] of upstream.headers) {
-      if (!['content-encoding', 'transfer-encoding', 'connection'].includes(k)) out[k] = v;
+      // PostgREST sets its own CORS headers. Passing them through as well leaves
+      // two Access-Control-Allow-Origin headers on the response, which browsers
+      // reject outright -- so ours are the only ones.
+      if (k.startsWith('access-control-')) continue;
+      if (['content-encoding', 'transfer-encoding', 'connection'].includes(k)) continue;
+      out[k] = v;
     }
+    out['access-control-allow-origin'] = req.headers.origin ?? '*';
+    out['access-control-expose-headers'] = 'content-range, content-location';
     out['content-length'] = String(Buffer.byteLength(text));
     res.writeHead(upstream.status, out);
     return res.end(text);

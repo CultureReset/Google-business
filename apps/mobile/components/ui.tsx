@@ -100,6 +100,24 @@ export function Stars({ value, size = 13 }: { value: number; size?: number }) {
   );
 }
 
+/** Initials on a deterministic tint, so the same name is always the same colour. */
+export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+  const initials = name.split(/\s+/).slice(0, 2).map((p) => p[0] ?? '').join('').toUpperCase() || '?';
+  let hue = 0;
+  for (let i = 0; i < name.length; i++) hue = (hue * 31 + name.charCodeAt(i)) % 360;
+  return (
+    <View
+      style={{
+        width: size, height: size, borderRadius: size / 2,
+        alignItems: 'center', justifyContent: 'center',
+        backgroundColor: `hsl(${hue} 45% 42%)`,
+      }}
+    >
+      <Text style={{ color: '#fff', fontWeight: '700', fontSize: size * 0.38 }}>{initials}</Text>
+    </View>
+  );
+}
+
 export function EmptyState({ title, description }: { title: string; description?: string }) {
   const t = useTheme();
   return (

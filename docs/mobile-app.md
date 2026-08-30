@@ -1,0 +1,219 @@
+# The Android app — flow, screens and UI/UX
+
+The same product as the web dashboard, shaped for a phone. It runs from one
+codebase (Expo / React Native) on Android and iOS, and calls the same
+`@gbp/core` functions the web app calls — only the session storage differs.
+
+This document is the map: what each screen is, how you get to it, and why the
+phone version differs from the web where it does.
+
+---
+
+## The shape of it
+
+```
+                        ┌──────────────┐
+   not signed in ──────▶│   Sign in    │
+                        └──────┬───────┘
+                               │
+                    ┌──────────▼───────────┐
+                    │   Bottom tab bar     │   always visible
+                    └──┬───┬───┬───┬───┬───┘
+                       │   │   │   │   │
+        ┌──────────────┘   │   │   │   └──────────────┐
+        ▼                  ▼   ▼   ▼                  ▼
+     ⌂ Home         ★ Reviews │ ✉ Messages      ☰ More
+                              │  ◉ Posts             │
+                              │                      │
+                              │        ┌─────────────┴──────────────┐
+                              │        ▼                            ▼
+                              │   Performance · Q&A · Bookings · Photos
+                              │   Business information · Products · Services
+                              │   Menu · Locations · Users · Verification
+                              │   Notifications · Activity · Settings
+                              │
+                              └── each opens as a full screen with its own
+                                  app bar and a back arrow
+```
+
+**Four tabs plus More.** Android's tab bar tops out at five before it stops
+being navigation and starts being a menu. The four that earn a permanent place
+are the things a merchant does daily — check the day, answer reviews, answer
+messages, post something. Everything else lives one tap away behind **More**,
+grouped exactly as the web sidebar groups it, because both read the same
+section registry in `packages/core/src/sections.ts`.
+
+**Roles are respected everywhere.** More only lists sections the signed-in
+person's role permits, so a site manager simply has no Business information
+row — the same rule the web sidebar follows, from the same capability map.
+
+---
+
+## Material patterns
+
+React Native gives you primitives, not a design language. The Android
+behaviours a user expects are built once in `components/material.tsx` and used
+everywhere:
+
+| Pattern | Where it is used | Why |
+|---|---|---|
+| **Touch ripple** | Every tappable thing | Android's press feedback. iOS gets an opacity fade instead, which is that platform's convention. |
+| **Top app bar** | Every screen behind More | Title, subtitle (which business), back arrow, optional action. |
+| **Bottom tab bar** | Always | Four sections plus More, with unread badges. |
+| **FAB** | Photos | One primary action per screen, bottom right, thumb-reachable. |
+| **Snackbar** | After every mutation | Confirms what happened without stealing focus; auto-dismisses. |
+| **Bottom sheet** | Switching business, photo options, confirmations, quick edits | Asks a question without leaving the screen. |
+| **List rows** | More, settings, catalogues | 56dp minimum height, so they are comfortable to hit. |
+| **Segmented control** | Reviews, Q&A, Bookings | The phone equivalent of the web's filter tabs. |
+| **Pull to refresh** | Every list | The gesture people already try. |
+
+Colours, spacing and the chart series palette match the web token-for-token,
+including dark mode, which follows the system setting.
+
+---
+
+## The tabs
+
+### ⌂ Home
+
+**What it is.** The same "what needs you today" screen as the web, cut down to
+what fits a phone.
+
+**How it looks.** The business name with whether it is open right now and a row
+of chips to switch between locations. Then **Needs you today**: one tappable row
+per outstanding thing — reviews to reply to, unread messages, booking requests,
+unanswered questions — each going straight to it. Then two stat tiles (views,
+actions) with their change against the previous 28 days, and a sparkline.
+
+**How it works.** Pull down to refresh. Tapping a task navigates to the tab or
+screen that resolves it. When nothing is outstanding the card says so rather
+than showing an empty list.
+
+### ★ Reviews
+
+Segmented control for *Needs a reply / All / Replied*, defaulting to what is
+waiting. Each review shows the author, stars, age and body; unanswered ones
+carry a warning chip and an inline reply box. Posting a reply is one field and
+one button — no navigation — because replying is the single most common thing a
+merchant does on a phone.
+
+### ✉ Messages
+
+A list of conversations with unread dots, and a thread view with the composer
+pinned above the keyboard. Business messages are filled and right-aligned,
+customer messages outlined and left-aligned, automatic replies labelled. Opening
+a thread clears its unread count.
+
+### ◉ Posts
+
+Live, scheduled and expired posts with their view and click counts. A composer
+at the top writes an update in one field — the phone deliberately only offers
+plain updates, since offers and events need dates, codes and terms that are
+miserable to type on glass. Those stay on the web.
+
+---
+
+## Behind More
+
+| Screen | What you can do | Why it is shaped this way |
+|---|---|---|
+| **Performance** | Range switch (7/28/90), total views, four stat tiles, sparkline, top search terms | The full multi-series charts need width; the phone shows shape and totals. |
+| **Q&A** | Read questions, answer as the owner, filter to unanswered | Answering is typing into one box — perfect for a phone. |
+| **Bookings** | Upcoming/past, confirm, decline, mark done, mark no-show | These are decisions, not data entry, and they are time-sensitive. |
+| **Photos** | **Take a photo or pick several, set cover, set logo, approve customer photos, delete** | The reason the app exists: the camera is in your hand while you are standing in the business. |
+| **Business information** | Edit name, description, phone and website; read hours, status and address | The fields you fix while standing in the shop. The 17 attribute groups and the hours grid stay on the web. |
+| **Products / Services / Menu** | Browse what is listed, with prices and dietary tags | Reference lists you check. Adding and pricing is a lot of typing. |
+| **Locations** | See every listing, switch to one | |
+| **Users** | See who has access and what each role means | Granting access deserves the deliberation of a bigger screen. |
+| **Verification** | Status and attempt history | |
+| **Notifications** | Everything that happened, mark all read | |
+| **Activity** | Who changed what | |
+| **Settings** | Business details, open the public profile, sign out | Ownership transfer and removal are web-only on purpose. |
+
+### What the phone deliberately does not do
+
+Not every screen belongs on a phone, and cramming them in makes an app people
+abandon. These stay on the web, and the app says so where you would look for
+them:
+
+- Restructuring: product collections, service groups, menu sections, booking
+  availability, location groups.
+- Long forms: the attribute grid, special and "more" hours, service areas.
+- Consequential actions: inviting people, changing roles, transferring
+  ownership, removing a listing.
+
+That is a judgement, not a limitation — each of those is reachable in two taps
+from Settings → *Open the web dashboard*.
+
+---
+
+## Flows worth walking through
+
+**Signing in.** Email and password against the same Supabase Auth the web uses.
+The session lives in AsyncStorage and refreshes itself, so the app opens signed
+in. No session sends you to the sign-in screen, which is a modal over the tabs
+rather than a separate world.
+
+**Switching business.** The chips on Home, or More → the business card →
+*Switch*, which opens a bottom sheet listing every location with a tick against
+the current one. The choice is held in the session context, so every screen
+follows it immediately.
+
+**Replying to a review.** Reviews tab (already filtered to what needs you) →
+type in the box under the review → *Post reply*. A snackbar confirms it, the
+list refreshes, and the review leaves the queue. The reply is public on the
+profile before the snackbar has faded.
+
+**Adding a photo.** Photos → FAB → *Take a photo* or *Choose from your phone*.
+Permission is requested at the moment it is needed, not at launch. Multiple
+selection is supported. The first photo on a listing becomes its cover
+automatically, so a new business is never blank. Uploads go through the web
+app's `/api/media/upload`, so they are authorised by the same role check as
+every other write.
+
+**Confirming a booking.** Bookings → a requested booking shows *Confirm* and
+*Decline* side by side. Declining asks first, in a bottom sheet. Every change
+writes to the booking's history through a database trigger, so the audit trail
+is complete whether it happened here or on the web.
+
+---
+
+## Running it
+
+```bash
+pnpm install
+pnpm stack:up          # the backend, no Docker needed
+pnpm dev:mobile        # then scan the QR with Expo Go, or press a / i
+```
+
+`apps/mobile/.env.local` needs:
+
+```
+EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+EXPO_PUBLIC_SUPABASE_ANON_KEY=<from pnpm stack:up>
+EXPO_PUBLIC_WEB_URL=http://127.0.0.1:3000
+```
+
+On a physical device, replace `127.0.0.1` with your machine's LAN address —
+the phone cannot reach your laptop's loopback.
+
+Building a release:
+
+```bash
+pnpm --filter @gbp/mobile exec expo export --platform android
+# or, for a store build:
+eas build --platform android
+```
+
+## Notes on the codebase
+
+- `app/` is the route tree (Expo Router). `(tabs)/` holds the five tabs;
+  everything else is a stack screen with its own app bar.
+- `components/material.tsx` holds the Android patterns; `components/ui.tsx`
+  holds the shared primitives (cards, chips, stars, stat tiles, sparkline).
+- `lib/session.tsx` owns the auth session and which business is selected.
+- `lib/theme.ts` mirrors the web palette. It is duplicated by hand on purpose:
+  React Native has no CSS custom properties, and a build step to share them
+  would be more machinery than the colours are worth.
+- No screen contains a query. Everything goes through `@gbp/core`, which is what
+  keeps the phone and the web from drifting apart.
