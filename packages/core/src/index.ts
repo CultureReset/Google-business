@@ -20,3 +20,6 @@ export * as notifications from './queries/notifications.js';
 export * as listing from './queries/listing.js';
 export * as lifecycle from './queries/lifecycle.js';
 export * as settings from './queries/settings.js';
+
+export * from './integrations/gbp-field-map.js';
+export * from './integrations/intents.js';

@@ -262,6 +262,63 @@ begin
     perform pg_temp.assert(v_n = 1, 'but it is still stamped accepted for the owner to action');
   end;
 
+  -- ------------------------------------------------- imports never clobber people
+  -- The whole promise of "set it up once, then let it update itself" rests on
+  -- this: an automatic import may fill a gap and may refresh what it set before,
+  -- but it must never quietly overwrite something a person typed.
+  raise notice 'an import cannot overwrite what a person set by hand';
+  begin
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', '22222222-0000-4000-8000-000000000001', true);
+
+    perform pg_temp.assert(
+      public.import_may_write('44444444-0000-4000-8000-000000000001', 'locations.website_url'),
+      'an untouched field is free for an import to fill');
+
+    -- The owner types it.
+    perform public.record_provenance('44444444-0000-4000-8000-000000000001', 'locations.website_url', 'manual');
+    perform pg_temp.assert(
+      not public.import_may_write('44444444-0000-4000-8000-000000000001', 'locations.website_url'),
+      'a hand-typed field is off limits to imports');
+
+    -- An import must not be able to take it back, either.
+    perform public.record_provenance('44444444-0000-4000-8000-000000000001', 'locations.website_url', 'import', 'square');
+    perform pg_temp.assert(
+      not public.import_may_write('44444444-0000-4000-8000-000000000001', 'locations.website_url'),
+      'an import cannot demote a manual value by re-recording it');
+
+    -- A field the till owns stays the till's to refresh.
+    perform public.record_provenance('44444444-0000-4000-8000-000000000001', 'locations.primary_phone', 'import', 'square');
+    perform pg_temp.assert(
+      public.import_may_write('44444444-0000-4000-8000-000000000001', 'locations.primary_phone'),
+      'an import may refresh a field it set itself');
+
+    -- Locking pins a value against everything.
+    update public.field_provenance set locked = true
+     where location_id = '44444444-0000-4000-8000-000000000001' and field_source = 'locations.primary_phone';
+    perform pg_temp.assert(
+      not public.import_may_write('44444444-0000-4000-8000-000000000001', 'locations.primary_phone'),
+      'a locked field is off limits to imports');
+    reset role;
+  end;
+
+  raise notice 'sync state is private to the business';
+  begin
+    insert into public.sync_operations (location_id, direction, field_source, field_mask, payload)
+    values ('44444444-0000-4000-8000-000000000001', 'push', 'locations.primary_phone',
+            'phoneNumbers.primaryPhone', '{"phoneNumbers":{"primaryPhone":"+1 512-555-0142"}}'::jsonb);
+
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', '22222222-0000-4000-8000-000000000003', true);
+    select count(*) into v_n from public.sync_operations;
+    perform pg_temp.assert(v_n = 0, 'another account sees none of our queued pushes');
+
+    perform set_config('request.jwt.claim.sub', '22222222-0000-4000-8000-000000000004', true);
+    select count(*) into v_n from public.field_provenance;
+    perform pg_temp.assert(v_n = 0, 'a customer sees no provenance at all');
+    reset role;
+  end;
+
   raise notice '';
   raise notice 'ALL RLS TESTS PASSED';
 end;

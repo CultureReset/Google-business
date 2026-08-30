@@ -1069,6 +1069,177 @@ export interface Database {
           },
         ];
       };
+      external_connections: {
+        Row: {
+          id: string;
+          account_id: string;
+          provider: Database["public"]["Enums"]["external_provider"];
+          external_id: string | null;
+          display_name: string | null;
+          status: Database["public"]["Enums"]["connection_status"];
+          scopes: string[];
+          credential_ref: string | null;
+          expires_at: string | null;
+          last_error: string | null;
+          last_synced_at: string | null;
+          connected_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          account_id: string;
+          provider: Database["public"]["Enums"]["external_provider"];
+          external_id?: string | null;
+          display_name?: string | null;
+          status?: Database["public"]["Enums"]["connection_status"];
+          scopes?: string[];
+          credential_ref?: string | null;
+          expires_at?: string | null;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          connected_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          account_id?: string;
+          provider?: Database["public"]["Enums"]["external_provider"];
+          external_id?: string | null;
+          display_name?: string | null;
+          status?: Database["public"]["Enums"]["connection_status"];
+          scopes?: string[];
+          credential_ref?: string | null;
+          expires_at?: string | null;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          connected_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "external_connections_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "external_connections_connected_by_fkey";
+            columns: ["connected_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      external_locations: {
+        Row: {
+          id: string;
+          location_id: string;
+          connection_id: string;
+          provider: Database["public"]["Enums"]["external_provider"];
+          resource_name: string;
+          last_snapshot: Json | null;
+          last_pulled_at: string | null;
+          last_pushed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          location_id: string;
+          connection_id: string;
+          provider: Database["public"]["Enums"]["external_provider"];
+          resource_name: string;
+          last_snapshot?: Json | null;
+          last_pulled_at?: string | null;
+          last_pushed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          location_id?: string;
+          connection_id?: string;
+          provider?: Database["public"]["Enums"]["external_provider"];
+          resource_name?: string;
+          last_snapshot?: Json | null;
+          last_pulled_at?: string | null;
+          last_pushed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "external_locations_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: false;
+            referencedRelation: "external_connections";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "external_locations_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      field_provenance: {
+        Row: {
+          id: string;
+          location_id: string;
+          field_source: string;
+          source: Database["public"]["Enums"]["value_source"];
+          provider: Database["public"]["Enums"]["external_provider"] | null;
+          set_by: string | null;
+          value_hash: string | null;
+          locked: boolean;
+          set_at: string;
+        };
+        Insert: {
+          id?: string;
+          location_id: string;
+          field_source: string;
+          source: Database["public"]["Enums"]["value_source"];
+          provider?: Database["public"]["Enums"]["external_provider"] | null;
+          set_by?: string | null;
+          value_hash?: string | null;
+          locked?: boolean;
+          set_at?: string;
+        };
+        Update: {
+          id?: string;
+          location_id?: string;
+          field_source?: string;
+          source?: Database["public"]["Enums"]["value_source"];
+          provider?: Database["public"]["Enums"]["external_provider"] | null;
+          set_by?: string | null;
+          value_hash?: string | null;
+          locked?: boolean;
+          set_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "field_provenance_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "field_provenance_set_by_fkey";
+            columns: ["set_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       follows: {
         Row: {
           user_id: string;
@@ -1098,6 +1269,66 @@ export interface Database {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      import_runs: {
+        Row: {
+          id: string;
+          location_id: string;
+          connection_id: string | null;
+          provider: Database["public"]["Enums"]["external_provider"];
+          raw: Json | null;
+          proposed: Json;
+          applied_count: number;
+          skipped_count: number;
+          status: Database["public"]["Enums"]["sync_status"];
+          last_error: string | null;
+          started_at: string;
+          finished_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          location_id: string;
+          connection_id?: string | null;
+          provider: Database["public"]["Enums"]["external_provider"];
+          raw?: Json | null;
+          proposed?: Json;
+          applied_count?: number;
+          skipped_count?: number;
+          status?: Database["public"]["Enums"]["sync_status"];
+          last_error?: string | null;
+          started_at?: string;
+          finished_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          location_id?: string;
+          connection_id?: string | null;
+          provider?: Database["public"]["Enums"]["external_provider"];
+          raw?: Json | null;
+          proposed?: Json;
+          applied_count?: number;
+          skipped_count?: number;
+          status?: Database["public"]["Enums"]["sync_status"];
+          last_error?: string | null;
+          started_at?: string;
+          finished_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "import_runs_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: false;
+            referencedRelation: "external_connections";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "import_runs_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
             referencedColumns: ["id"];
           },
         ];
@@ -3532,6 +3763,89 @@ export interface Database {
           },
         ];
       };
+      sync_operations: {
+        Row: {
+          id: string;
+          location_id: string;
+          connection_id: string | null;
+          direction: Database["public"]["Enums"]["sync_direction"];
+          field_source: string;
+          field_mask: string | null;
+          payload: Json;
+          status: Database["public"]["Enums"]["sync_status"];
+          attempts: number;
+          last_error: string | null;
+          reviewed_by: string | null;
+          requested_by: string | null;
+          applied_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          location_id: string;
+          connection_id?: string | null;
+          direction: Database["public"]["Enums"]["sync_direction"];
+          field_source: string;
+          field_mask?: string | null;
+          payload?: Json;
+          status?: Database["public"]["Enums"]["sync_status"];
+          attempts?: number;
+          last_error?: string | null;
+          reviewed_by?: string | null;
+          requested_by?: string | null;
+          applied_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          location_id?: string;
+          connection_id?: string | null;
+          direction?: Database["public"]["Enums"]["sync_direction"];
+          field_source?: string;
+          field_mask?: string | null;
+          payload?: Json;
+          status?: Database["public"]["Enums"]["sync_status"];
+          attempts?: number;
+          last_error?: string | null;
+          reviewed_by?: string | null;
+          requested_by?: string | null;
+          applied_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sync_operations_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: false;
+            referencedRelation: "external_connections";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sync_operations_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sync_operations_requested_by_fkey";
+            columns: ["requested_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sync_operations_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       verifications: {
         Row: {
           id: string;
@@ -3697,8 +4011,10 @@ export interface Database {
       booking_status: "requested" | "confirmed" | "rescheduled" | "completed" | "cancelled_by_customer" | "cancelled_by_business" | "no_show";
       business_model: "storefront" | "service_area" | "hybrid";
       claim_status: "pending" | "approved" | "rejected" | "withdrawn" | "expired";
+      connection_status: "connected" | "expired" | "revoked" | "error" | "disconnected";
       conversation_status: "open" | "snoozed" | "closed" | "blocked";
       day_of_week: "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday";
+      external_provider: "google_business" | "square" | "shopify" | "lightspeed" | "clover" | "toast" | "website" | "csv" | "manual";
       hours_kind: "regular" | "drive_through" | "happy_hour" | "delivery" | "takeout" | "kitchen" | "breakfast" | "brunch" | "lunch" | "dinner" | "pickup" | "senior_hours" | "online_service";
       interaction_kind: "view_profile" | "view_photos" | "view_menu" | "view_posts" | "click_website" | "click_directions" | "click_call" | "click_message" | "click_booking" | "click_order" | "share";
       invitation_status: "pending" | "accepted" | "declined" | "expired" | "revoked";
@@ -3723,7 +4039,10 @@ export interface Database {
       review_status: "published" | "pending" | "removed" | "flagged" | "spam";
       service_kind: "structured" | "custom";
       suggested_edit_status: "pending" | "accepted" | "rejected" | "superseded";
+      sync_direction: "push" | "pull";
+      sync_status: "queued" | "in_flight" | "applied" | "failed" | "skipped" | "needs_review";
       transfer_status: "pending" | "accepted" | "declined" | "cancelled" | "expired";
+      value_source: "manual" | "import" | "google" | "seed";
       verification_method: "postcard" | "phone" | "sms" | "email" | "video" | "instant" | "bulk_upload";
       verification_status: "unverified" | "pending" | "in_review" | "verified" | "failed" | "expired";
     };
