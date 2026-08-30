@@ -134,13 +134,16 @@ export function ActionForm({
   );
 }
 
-/** A checkbox that persists immediately -- used by the attributes grid. */
+/** A checkbox that persists immediately -- used by the attributes grid and the
+ *  notification matrix. Pass `srLabel` when the visible label lives elsewhere,
+ *  such as in a table header. */
 export function ToggleRow({
-  label, checked, run,
+  label, checked, run, srLabel,
 }: {
   label: string;
   checked: boolean;
   run: (next: boolean) => Promise<ActionResult>;
+  srLabel?: string;
 }) {
   const [on, setOn] = useState(checked);
   const [pending, start] = useTransition();
@@ -151,6 +154,7 @@ export function ToggleRow({
         type="checkbox"
         checked={on}
         disabled={pending}
+        aria-label={srLabel ?? (label || undefined)}
         className="h-4 w-4 accent-[var(--color-accent)]"
         onChange={(e) => {
           const next = e.target.checked;
@@ -161,7 +165,7 @@ export function ToggleRow({
           });
         }}
       />
-      <span>{label}</span>
+      {label ? <span>{label}</span> : null}
     </label>
   );
 }

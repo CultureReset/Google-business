@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActionForm, ActionButton } from '@/components/dashboard/action-controls';
 import { saveService, deleteService } from '../actions';
 
-export function ServiceForm({ locationId }: { locationId: string }) {
+export function ServiceForm({ locationId, groups = [] }: { locationId: string; groups?: { id: string; name: string }[] }) {
   const [priceType, setPriceType] = useState('no_price');
   return (
     <ActionForm run={(form) => saveService(locationId, form)} submitLabel="Add service" resetOnSuccess>
@@ -16,6 +16,15 @@ export function ServiceForm({ locationId }: { locationId: string }) {
           <label className="label" htmlFor="s-desc">Description</label>
           <textarea id="s-desc" name="description" className="textarea" rows={3} />
         </div>
+        {groups.length > 0 ? (
+          <div>
+            <label className="label" htmlFor="s-group">Group</label>
+            <select id="s-group" name="service_category_id" className="select">
+              <option value="">Ungrouped</option>
+              {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
+          </div>
+        ) : null}
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label" htmlFor="s-ptype">Price</label>

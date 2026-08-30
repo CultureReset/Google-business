@@ -4,6 +4,8 @@ import { getServerClient } from '@/lib/supabase/server';
 import { getRole, getViewer } from '@/lib/session';
 import { Card, CardHeader, Chip, PageHeader } from '@/components/ui';
 import { signOut } from '@/app/auth-actions';
+import { DangerZone } from './danger';
+import { can } from '@gbp/core';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,20 +52,34 @@ export default async function SettingsPage({ params }: { params: Promise<{ locat
           </dl>
         </Card>
 
-        <Card className="border-[var(--color-danger)]">
+        {can(role, 'delete_location') || role === 'primary_owner' ? (
+          <Card className="border-[var(--color-danger)]">
+            <CardHeader
+              title="Ownership and removal"
+              description="The two things nobody should do by accident."
+            />
+            <div className="p-5">
+              <DangerZone
+                locationId={locationId}
+                accountId={location.accounts?.id ?? ''}
+                businessName={location.name}
+                isPrimaryOwner={role === 'primary_owner'}
+                canDelete={can(role, 'delete_location')}
+              />
+            </div>
+          </Card>
+        ) : null}
+
+        <Card>
           <CardHeader
-            title="Closing this listing"
-            description="Marking a business closed hides it from search but keeps its reviews and history."
+            title="Opening and closing"
+            description="Temporary and permanent closure now live with your hours, where they belong."
           />
-          <div className="flex flex-wrap gap-3 p-5">
-            <button type="button" className="btn btn-secondary" disabled>Mark temporarily closed</button>
-            <button type="button" className="btn btn-secondary" disabled>Mark permanently closed</button>
-            <button type="button" className="btn btn-danger" disabled>Transfer ownership</button>
+          <div className="p-5">
+            <Link href={`/dashboard/${locationId}/info?tab=hours`} className="btn btn-secondary">
+              Go to hours and status
+            </Link>
           </div>
-          <p className="muted px-5 pb-5 text-sm">
-            These are deliberately not one click away. They are handled through support so an accidental
-            press cannot take a business off the map.
-          </p>
         </Card>
 
         <Card>

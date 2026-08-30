@@ -70,7 +70,7 @@ export interface Database {
         Insert: {
           id?: string;
           name: string;
-          slug: string;
+          slug?: string;
           type?: Database["public"]["Enums"]["account_type"];
           logo_url?: string | null;
           legal_name?: string | null;
@@ -800,6 +800,108 @@ export interface Database {
           },
         ];
       };
+      category_services: {
+        Row: {
+          id: string;
+          category_id: string;
+          name: string;
+          sort_order: number;
+        };
+        Insert: {
+          id?: string;
+          category_id: string;
+          name: string;
+          sort_order?: number;
+        };
+        Update: {
+          id?: string;
+          category_id?: string;
+          name?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "category_services_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      claim_requests: {
+        Row: {
+          id: string;
+          location_id: string;
+          claimant_id: string;
+          status: Database["public"]["Enums"]["claim_status"];
+          message: string | null;
+          evidence_urls: string[];
+          contact_email: string | null;
+          contact_phone: string | null;
+          responds_by: string;
+          resolved_by: string | null;
+          resolved_at: string | null;
+          resolution_note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          location_id: string;
+          claimant_id: string;
+          status?: Database["public"]["Enums"]["claim_status"];
+          message?: string | null;
+          evidence_urls?: string[];
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          responds_by?: string;
+          resolved_by?: string | null;
+          resolved_at?: string | null;
+          resolution_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          location_id?: string;
+          claimant_id?: string;
+          status?: Database["public"]["Enums"]["claim_status"];
+          message?: string | null;
+          evidence_urls?: string[];
+          contact_email?: string | null;
+          contact_phone?: string | null;
+          responds_by?: string;
+          resolved_by?: string | null;
+          resolved_at?: string | null;
+          resolution_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "claim_requests_claimant_id_fkey";
+            columns: ["claimant_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "claim_requests_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "claim_requests_resolved_by_fkey";
+            columns: ["resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       conversations: {
         Row: {
           id: string;
@@ -1522,13 +1624,15 @@ export interface Database {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          opening_soon_date: string | null;
+          review_request_code: string | null;
         };
         Insert: {
           id?: string;
           account_id: string;
           group_id?: string | null;
           name: string;
-          slug: string;
+          slug?: string;
           store_code?: string | null;
           description?: string | null;
           short_description?: string | null;
@@ -1566,6 +1670,8 @@ export interface Database {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          opening_soon_date?: string | null;
+          review_request_code?: string | null;
         };
         Update: {
           id?: string;
@@ -1610,6 +1716,8 @@ export interface Database {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          opening_soon_date?: string | null;
+          review_request_code?: string | null;
         };
         Relationships: [
           {
@@ -2163,6 +2271,64 @@ export interface Database {
           {
             foreignKeyName: "notifications_user_id_fkey";
             columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ownership_transfers: {
+        Row: {
+          id: string;
+          account_id: string;
+          from_user_id: string;
+          to_user_id: string;
+          status: Database["public"]["Enums"]["transfer_status"];
+          message: string | null;
+          expires_at: string;
+          responded_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          account_id: string;
+          from_user_id: string;
+          to_user_id: string;
+          status?: Database["public"]["Enums"]["transfer_status"];
+          message?: string | null;
+          expires_at?: string;
+          responded_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          account_id?: string;
+          from_user_id?: string;
+          to_user_id?: string;
+          status?: Database["public"]["Enums"]["transfer_status"];
+          message?: string | null;
+          expires_at?: string;
+          responded_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ownership_transfers_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ownership_transfers_from_user_id_fkey";
+            columns: ["from_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ownership_transfers_to_user_id_fkey";
+            columns: ["to_user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -3438,6 +3604,10 @@ export interface Database {
     };
     Views: { [_ in never]: never };
     Functions: {
+      accept_ownership_transfer: {
+        Args: { p_transfer_id: string };
+        Returns: undefined;
+      };
       has_account_access: {
         Args: { p_account_id: string; p_min?: Database["public"]["Enums"]["member_role"]; p_user_id?: string };
         Returns: boolean;
@@ -3510,6 +3680,7 @@ export interface Database {
       audit_action: "create" | "update" | "delete" | "publish" | "unpublish" | "login" | "invite" | "role_change" | "export";
       booking_status: "requested" | "confirmed" | "rescheduled" | "completed" | "cancelled_by_customer" | "cancelled_by_business" | "no_show";
       business_model: "storefront" | "service_area" | "hybrid";
+      claim_status: "pending" | "approved" | "rejected" | "withdrawn" | "expired";
       conversation_status: "open" | "snoozed" | "closed" | "blocked";
       day_of_week: "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday";
       hours_kind: "regular" | "drive_through" | "happy_hour" | "delivery" | "takeout" | "kitchen" | "breakfast" | "brunch" | "lunch" | "dinner" | "pickup" | "senior_hours" | "online_service";
@@ -3536,6 +3707,7 @@ export interface Database {
       review_status: "published" | "pending" | "removed" | "flagged" | "spam";
       service_kind: "structured" | "custom";
       suggested_edit_status: "pending" | "accepted" | "rejected" | "superseded";
+      transfer_status: "pending" | "accepted" | "declined" | "cancelled" | "expired";
       verification_method: "postcard" | "phone" | "sms" | "email" | "video" | "instant" | "bulk_upload";
       verification_status: "unverified" | "pending" | "in_review" | "verified" | "failed" | "expired";
     };

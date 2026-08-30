@@ -36,6 +36,22 @@ if (!locationId) {
   process.exit(1);
 }
 
+// Sub-tabs and editors that live inside a section rather than at its root.
+const EDITORS = [
+  ['info?tab=basics', 'Additional categories'],
+  ['info?tab=contact', 'Social profiles'],
+  ['info?tab=hours', 'Special hours'],
+  ['info?tab=attributes', 'Only what I have turned on'],
+  ['info?tab=advanced', 'Review request link'],
+  ['messages?tab=settings', 'Saved replies'],
+  ['bookings?tab=capacity', 'Staff and resources'],
+  ['notifications?tab=preferences', 'What reaches me'],
+  ['products', 'Collections'],
+  ['locations', 'Groups'],
+  ['settings', 'Ownership and removal'],
+  ['photos', 'Drag photos here'],
+];
+
 const SECTIONS = [
   ['', 'Needs you today|Nothing needs you'],
   ['performance', 'Total views'],
@@ -45,7 +61,7 @@ const SECTIONS = [
   ['bookings', 'Bookings'],
   ['posts', 'Live now'],
   ['photos', 'Photos'],
-  ['info', 'The basics'],
+  ['info', 'Name and description'],
   ['products', 'Your products'],
   ['services', 'Your services'],
   ['menu', 'Menu'],
@@ -85,5 +101,21 @@ for (const [path, expect] of SECTIONS) {
 }
 
 console.log(`\n${pass}/${SECTIONS.length} dashboard sections OK`);
+
+console.log('\neditors');
+let editorPass = 0;
+for (const [path, expect] of EDITORS) {
+  await page.goto(`${BASE}/dashboard/${locationId}/${path}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForTimeout(350);
+  const body = await page.innerText('body').catch(() => '');
+  if (body.includes(expect)) {
+    editorPass++;
+    console.log(`  ok   ${path}`);
+  } else {
+    failures.push(`${path}: missing ${expect}`);
+    console.log(`  FAIL ${path} -> missing ${expect}`);
+  }
+}
+console.log(`\n${editorPass}/${EDITORS.length} editors OK`);
 await browser.close();
 if (failures.length) process.exit(1);

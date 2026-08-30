@@ -4,6 +4,7 @@ import { safe } from '@/lib/safe';
 import { Card, CardHeader, Chip, EmptyState, PageHeader, StatTile } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { PhotoActions } from './photo-actions';
+import { PhotoUploader } from '@/components/dashboard/photo-uploader';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,11 @@ export default async function PhotosPage({ params }: { params: Promise<{ locatio
         <StatTile label="Photo views" value={formatCount(totalViews, true)} />
         <StatTile label="Categories used" value={String(groups.length)} />
       </div>
+
+      <Card className="mb-5">
+        <CardHeader title="Add photos" description="The first one becomes your cover." />
+        <div className="p-5"><PhotoUploader locationId={locationId} /></div>
+      </Card>
 
       {all.length === 0 ? (
         <Card>
@@ -56,7 +62,7 @@ export default async function PhotosPage({ params }: { params: Promise<{ locatio
                     <div className="mt-1.5">
                       {m.caption ? <p className="truncate text-xs">{m.caption}</p> : null}
                       <p className="muted text-[11px]">{timeAgo(m.created_at)} · {formatCount(m.view_count)} views</p>
-                      <div className="mt-1.5"><PhotoActions locationId={locationId} mediaId={m.id} isCover={m.is_cover} /></div>
+                      <div className="mt-1.5"><PhotoActions locationId={locationId} mediaId={m.id} isCover={m.is_cover} isLogo={m.is_logo} /></div>
                     </div>
                   </li>
                 ))}

@@ -17,3 +17,6 @@ export * as qa from './queries/qa.js';
 export * as commerce from './queries/commerce.js';
 export * as members from './queries/members.js';
 export * as notifications from './queries/notifications.js';
+export * as listing from './queries/listing.js';
+export * as lifecycle from './queries/lifecycle.js';
+export * as settings from './queries/settings.js';

@@ -78,7 +78,8 @@ select coalesce(json_agg(json_build_object(
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and p.proname in ('search_locations','location_metrics','is_open_at',
-                    'track_interaction','has_location_access','has_account_access','location_role');
+                    'track_interaction','has_location_access','has_account_access','location_role',
+                    'accept_ownership_transfer');
 """)
 
 SCALARS = {
@@ -212,6 +213,7 @@ declared = {
   "has_account_access": ("""{ p_account_id: string; p_min?: Database["public"]["Enums"]["member_role"]; p_user_id?: string }""", "boolean"),
   "location_role": ("""{ p_location_id: string; p_user_id?: string }""",
                     """Database["public"]["Enums"]["member_role"] | null"""),
+  "accept_ownership_transfer": ("""{ p_transfer_id: string }""", "undefined"),
 }
 
 found = {f["name"] for f in funcs}

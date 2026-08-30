@@ -103,6 +103,27 @@ export async function setCover(db: Client, locationId: string, mediaId: string) 
   if (error) throw error;
 }
 
+export async function setLogo(db: Client, locationId: string, mediaId: string) {
+  const clear = await db.from('media').update({ is_logo: false }).eq('location_id', locationId).eq('is_logo', true);
+  if (clear.error) throw clear.error;
+  const { error } = await db.from('media').update({ is_logo: true, category: 'logo' }).eq('id', mediaId);
+  if (error) throw error;
+}
+
+export async function setMediaCategory(db: Client, mediaId: string, category: MediaCategory) {
+  const { error } = await db.from('media').update({ category }).eq('id', mediaId);
+  if (error) throw error;
+}
+
+/** Owner review of a customer photo. */
+export async function moderateMedia(db: Client, mediaId: string, approve: boolean, reason?: string) {
+  const { error } = await db
+    .from('media')
+    .update({ moderation: approve ? 'approved' : 'rejected', rejection_reason: approve ? null : (reason ?? null) })
+    .eq('id', mediaId);
+  if (error) throw error;
+}
+
 export async function deleteMedia(db: Client, mediaId: string) {
   const { error } = await db.from('media').update({ deleted_at: new Date().toISOString() }).eq('id', mediaId);
   if (error) throw error;

@@ -4,6 +4,7 @@ import { safe } from '@/lib/safe';
 import { Card, CardHeader, Chip, EmptyState, PageHeader } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { MenuItemForm, MenuItemActions } from './menu-form';
+import { MenuStructure } from './structure';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,11 +18,8 @@ export default async function MenuPage({ params }: { params: Promise<{ locationI
       <>
         <PageHeader title="Menu" description="Sections, dishes, prices and dietary tags." />
         <Card>
-          <EmptyState
-            icon={<Icon name="menu" size={28} />}
-            title="No menu yet"
-            description="Menus are available for food and drink categories. Set your primary category on the Business information screen first."
-          />
+          <CardHeader title="Create your menu" />
+          <div className="p-5"><MenuStructure locationId={locationId} menuId={null} sections={[]} /></div>
         </Card>
       </>
     );
@@ -67,11 +65,17 @@ export default async function MenuPage({ params }: { params: Promise<{ locationI
           ))}
         </div>
 
-        <aside>
+        <aside className="space-y-5">
           <Card className="lg:sticky lg:top-20">
             <CardHeader title="Add a dish" />
             <div className="p-5">
               <MenuItemForm locationId={locationId} sections={sections.map((s) => ({ id: s.id, name: s.name }))} />
+            </div>
+          </Card>
+          <Card>
+            <CardHeader title="Sections" />
+            <div className="p-5">
+              <MenuStructure locationId={locationId} menuId={menu.id} sections={sections} />
             </div>
           </Card>
         </aside>

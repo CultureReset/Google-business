@@ -1,20 +1,30 @@
 import Link from 'next/link';
-import { notifications as notificationsApi, timeAgo } from '@gbp/core';
+import { notifications as notificationsApi, settings as settingsApi, timeAgo } from '@gbp/core';
 import { getServerClient } from '@/lib/supabase/server';
 import { getViewer } from '@/lib/session';
 import { safe } from '@/lib/safe';
-import { Card, CardHeader, EmptyState, PageHeader, Chip } from '@/components/ui';
+import { Card, CardHeader, EmptyState, PageHeader, Chip, Tabs } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { MarkAllRead } from './mark-all-read';
+import { NotificationPreferences } from './preferences';
 
 export const dynamic = 'force-dynamic';
 
-export default async function NotificationsPage({ params }: { params: Promise<{ locationId: string }> }) {
+export default async function NotificationsPage({
+  params, searchParams,
+}: {
+  params: Promise<{ locationId: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const { locationId } = await params;
+  const { tab: tabParam } = await searchParams;
+  const tab = tabParam === 'preferences' ? 'preferences' : 'inbox';
   const db = await getServerClient();
   const viewer = await getViewer();
   const items = viewer ? await safe('notifications:list', notificationsApi.listNotifications(db, viewer.id, 50), []) : [];
+  const preferences = viewer ? await safe('notifications:prefs', settingsApi.listNotificationPreferences(db, viewer.id), []) : [];
   const unread = items.filter((n) => !n.read_at).length;
+  const base = `/dashboard/${locationId}/notifications`;
 
   return (
     <>
@@ -24,6 +34,20 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
         action={unread > 0 ? <MarkAllRead locationId={locationId} /> : undefined}
       />
 
+      <div className="mb-5">
+        <Tabs
+          tabs={[{ id: 'inbox', label: 'Recent', count: unread }, { id: 'preferences', label: 'What reaches me' }]}
+          active={tab}
+          hrefFor={(id) => (id === 'inbox' ? base : `${base}?tab=preferences`)}
+        />
+      </div>
+
+      {tab === 'preferences' ? (
+        <Card>
+          <CardHeader title="What reaches me" description="Applies across every business you manage." />
+          <div className="p-5"><NotificationPreferences locationId={locationId} preferences={preferences} /></div>
+        </Card>
+      ) : (
       <Card>
         {items.length === 0 ? (
           <EmptyState icon={<Icon name="bell" size={28} />} title="Nothing yet" description="New reviews, messages and bookings will show up here." />
@@ -47,6 +71,7 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
           </ul>
         )}
       </Card>
+      )}
     </>
   );
 }

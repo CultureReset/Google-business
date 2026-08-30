@@ -1,16 +1,26 @@
-import { commerce, formatPriceRange } from '@gbp/core';
+import { commerce, listing, formatPriceRange } from '@gbp/core';
 import { getServerClient } from '@/lib/supabase/server';
 import { safe } from '@/lib/safe';
 import { Card, CardHeader, Chip, EmptyState, PageHeader } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { ServiceForm, ServiceRowActions } from './service-form';
+import { ServiceStructure } from './structure';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ServicesPage({ params }: { params: Promise<{ locationId: string }> }) {
   const { locationId } = await params;
   const db = await getServerClient();
-  const services = await safe('services:list', commerce.listServices(db, locationId), []);
+  const [services, groups, categoryRows] = await Promise.all([
+    safe('services:list', commerce.listServices(db, locationId), []),
+    db.from('service_categories').select('id, name').eq('location_id', locationId).order('sort_order').then((r) => r.data ?? []),
+    db.from('location_categories').select('category_id').eq('location_id', locationId).then((r) => r.data ?? []),
+  ]);
+  const suggested = await safe(
+    'services:suggested',
+    listing.listSuggestedServices(db, categoryRows.map((c) => c.category_id)),
+    [],
+  );
 
   return (
     <>
@@ -45,10 +55,21 @@ export default async function ServicesPage({ params }: { params: Promise<{ locat
           )}
         </Card>
 
-        <aside>
+        <aside className="space-y-5">
           <Card className="lg:sticky lg:top-20">
             <CardHeader title="Add a service" />
-            <div className="p-5"><ServiceForm locationId={locationId} /></div>
+            <div className="p-5"><ServiceForm locationId={locationId} groups={groups} /></div>
+          </Card>
+          <Card>
+            <CardHeader title="Structure" />
+            <div className="p-5">
+              <ServiceStructure
+                locationId={locationId}
+                groups={groups}
+                suggested={suggested}
+                existingNames={services.map((s) => s.name)}
+              />
+            </div>
           </Card>
         </aside>
       </div>

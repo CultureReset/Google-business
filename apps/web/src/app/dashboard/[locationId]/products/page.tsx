@@ -4,6 +4,7 @@ import { safe } from '@/lib/safe';
 import { Card, CardHeader, EmptyState, PageHeader } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { ProductForm, ProductRowActions } from './product-form';
+import { Collections } from './collections';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,10 +48,14 @@ export default async function ProductsPage({ params }: { params: Promise<{ locat
           )}
         </Card>
 
-        <aside>
+        <aside className="space-y-5">
           <Card className="lg:sticky lg:top-20">
             <CardHeader title="Add a product" />
             <div className="p-5"><ProductForm locationId={locationId} collections={collections} /></div>
+          </Card>
+          <Card>
+            <CardHeader title="Collections" description="Group products so the profile is browsable." />
+            <div className="p-5"><Collections locationId={locationId} collections={collections} /></div>
           </Card>
         </aside>
       </div>

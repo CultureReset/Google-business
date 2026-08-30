@@ -1,19 +1,28 @@
-import { bookings as bookingsApi, formatPrice, formatDateTime, formatPhone } from '@gbp/core';
+import { bookings as bookingsApi, settings as settingsApi, formatPrice, formatDateTime, formatPhone } from '@gbp/core';
 import { getServerClient } from '@/lib/supabase/server';
 import { safe } from '@/lib/safe';
-import { Card, CardHeader, Chip, EmptyState, PageHeader, StatTile } from '@/components/ui';
+import { Card, CardHeader, Chip, EmptyState, PageHeader, StatTile, Tabs } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { BookingActions } from './booking-actions';
+import { Capacity } from './capacity';
 
 export const dynamic = 'force-dynamic';
 
-export default async function BookingsPage({ params }: { params: Promise<{ locationId: string }> }) {
+export default async function BookingsPage({
+  params, searchParams,
+}: {
+  params: Promise<{ locationId: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const { locationId } = await params;
+  const { tab: tabParam } = await searchParams;
+  const tab = tabParam === 'capacity' ? 'capacity' : 'schedule';
   const db = await getServerClient();
 
-  const [all, resources] = await Promise.all([
+  const [all, resources, rules] = await Promise.all([
     safe('bookings:list', bookingsApi.listBookings(db, locationId), []),
     safe('bookings:resources', bookingsApi.listResources(db, locationId), []),
+    safe('bookings:availability', settingsApi.listAvailability(db, locationId), []),
   ]);
 
   const now = Date.now();
@@ -25,6 +34,22 @@ export default async function BookingsPage({ params }: { params: Promise<{ locat
   return (
     <>
       <PageHeader title="Bookings" description="Appointments customers made from your profile." />
+
+      <div className="mb-5">
+        <Tabs
+          tabs={[{ id: 'schedule', label: 'Schedule' }, { id: 'capacity', label: 'Staff & availability' }]}
+          active={tab}
+          hrefFor={(id) => (id === 'schedule' ? `/dashboard/${locationId}/bookings` : `/dashboard/${locationId}/bookings?tab=capacity`)}
+        />
+      </div>
+
+      {tab === 'capacity' ? (
+        <Card>
+          <CardHeader title="Staff and availability" description="Who can be booked, and when." />
+          <div className="p-5"><Capacity locationId={locationId} resources={resources} rules={rules} /></div>
+        </Card>
+      ) : (
+      <>
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Upcoming" value={String(upcoming.length)} />
@@ -46,6 +71,8 @@ export default async function BookingsPage({ params }: { params: Promise<{ locat
           <BookingList locationId={locationId} title="Upcoming" bookings={upcoming} empty="Nothing on the calendar." />
           <BookingList locationId={locationId} title="Past" bookings={past.slice(0, 20)} empty="No past bookings." />
         </div>
+      )}
+      </>
       )}
     </>
   );

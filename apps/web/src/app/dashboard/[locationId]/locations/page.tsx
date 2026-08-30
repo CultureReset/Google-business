@@ -2,8 +2,10 @@ import Link from 'next/link';
 import { locations as locationsApi, formatCount } from '@gbp/core';
 import { getServerClient } from '@/lib/supabase/server';
 import { safe } from '@/lib/safe';
+import { getViewer } from '@/lib/session';
 import { Card, CardHeader, Chip, Stars, PageHeader, EmptyState } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
+import { Groups } from './groups';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,9 +13,11 @@ export default async function LocationsPage({ params }: { params: Promise<{ loca
   const { locationId } = await params;
   const db = await getServerClient();
 
-  const [managed, groups] = await Promise.all([
-    safe('locations:list', locationsApi.listManagedLocations(db), []),
+  const viewer = await getViewer();
+  const [managed, groups, currentLocation] = await Promise.all([
+    safe('locations:list', locationsApi.listManagedLocations(db, viewer?.id), []),
     db.from('location_groups').select('id, name, description').then((r) => r.data ?? []),
+    db.from('locations').select('account_id').eq('id', locationId).maybeSingle().then((r) => r.data),
   ]);
 
   const grouped = new Map<string, typeof managed>();
@@ -69,6 +73,18 @@ export default async function LocationsPage({ params }: { params: Promise<{ loca
           );
         })}
         {managed.length === 0 ? <Card><EmptyState title="No locations" /></Card> : null}
+
+        <Card>
+          <CardHeader title="Groups" description="Folders for chains. Never shown to customers." />
+          <div className="p-5">
+            <Groups
+              locationId={locationId}
+              accountId={currentLocation?.account_id ?? ''}
+              groups={groups}
+              locations={managed.map((l) => ({ id: l.id, name: l.name, group_id: l.group_id }))}
+            />
+          </div>
+        </Card>
       </div>
     </>
   );

@@ -214,22 +214,33 @@ export async function deletePhoto(locationId: string, mediaId: string): Promise<
 export async function updateBusinessInfo(locationId: string, form: FormData): Promise<ActionResult> {
   return run('updateBusinessInfo', async () => {
     const { db, viewer } = await authorize(locationId, 'edit_business_info');
-    const name = String(form.get('name') ?? '').trim();
-    if (!name) throw new Error('A business needs a name.');
 
-    await locationsApi.updateLocation(db, locationId, {
-      name,
-      description: String(form.get('description') ?? '').trim() || null,
-      primary_phone: String(form.get('primary_phone') ?? '').trim() || null,
-      website_url: String(form.get('website_url') ?? '').trim() || null,
-      appointment_url: String(form.get('appointment_url') ?? '').trim() || null,
-      address_line1: String(form.get('address_line1') ?? '').trim() || null,
-      locality: String(form.get('locality') ?? '').trim() || null,
-      administrative_area: String(form.get('administrative_area') ?? '').trim() || null,
-      postal_code: String(form.get('postal_code') ?? '').trim() || null,
-      opening_date: String(form.get('opening_date') ?? '') || null,
-      timezone: String(form.get('timezone') ?? 'UTC'),
-    });
+    // Business information is split across several tabs, each submitting only
+    // its own fields. Patch what was sent and leave everything else alone --
+    // building a full row here would blank the other tabs.
+    const patch: Record<string, string | null> = {};
+    const text = (key: string) => {
+      if (!form.has(key)) return;
+      patch[key] = String(form.get(key) ?? '').trim() || null;
+    };
+
+    if (form.has('name')) {
+      const name = String(form.get('name') ?? '').trim();
+      if (!name) throw new Error('A business needs a name.');
+      patch.name = name;
+    }
+    for (const key of [
+      'description', 'primary_phone', 'website_url', 'appointment_url',
+      'address_line1', 'address_line2', 'locality', 'administrative_area',
+      'postal_code', 'country_code', 'opening_date',
+    ]) {
+      text(key);
+    }
+    if (form.has('timezone')) patch.timezone = String(form.get('timezone') ?? 'UTC') || 'UTC';
+
+    if (Object.keys(patch).length === 0) return;
+
+    await locationsApi.updateLocation(db, locationId, patch as never);
     await record(db, locationId, viewer, 'update', 'location', 'Updated business information', locationId);
     touch(locationId);
   });
@@ -317,6 +328,7 @@ export async function saveService(locationId: string, form: FormData): Promise<A
     await commerce.upsertService(db, {
       ...(form.get('id') ? { id: String(form.get('id')) } : {}),
       location_id: locationId,
+      service_category_id: String(form.get('service_category_id') ?? '') || null,
       name,
       description: String(form.get('description') ?? '').trim() || null,
       price_type: String(form.get('price_type') ?? 'no_price') as 'no_price',
