@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "types": ["node"],
+    // Test files import with an explicit .ts extension so Node's type stripping
+    // (node --test --experimental-strip-types) can resolve them at runtime.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src/**/*.ts"]
+}
