@@ -149,6 +149,119 @@ begin
 
   reset role;
 
+  -- --------------------------------------------------- accepting an invitation
+  -- Sending an invitation and never being able to accept it is the same as not
+  -- having invitations at all, so the accept path is tested end to end.
+  raise notice 'an invited person can accept and get in';
+  declare
+    v_token text;
+    v_role  public.member_role;
+  begin
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', '22222222-0000-4000-8000-000000000001', true);
+    insert into public.invitations (location_id, email, role, invited_by)
+    values ('44444444-0000-4000-8000-000000000001', 'chris@example.test', 'site_manager',
+            '22222222-0000-4000-8000-000000000001')
+    returning token into v_token;
+
+    -- The wrong person cannot redeem it, even holding the token.
+    perform set_config('request.jwt.claim.sub', '22222222-0000-4000-8000-000000000005', true);
+    begin
+      perform public.accept_invitation(v_token);
+      perform pg_temp.assert(false, 'a forwarded invitation must not be redeemable');
+    exception when others then
+      perform pg_temp.assert(true, 'an invitation cannot be redeemed by a different address');
+    end;
+
+    -- The person it was addressed to can.
+    perform set_config('request.jwt.claim.sub', '22222222-0000-4000-8000-000000000006', true);
+    perform public.accept_invitation(v_token);
+
+    reset role;
+    select role into v_role from public.location_members
+     where location_id = '44444444-0000-4000-8000-000000000001'
+       and user_id = '22222222-0000-4000-8000-000000000006';
+    perform pg_temp.assert(v_role = 'site_manager', 'accepting an invitation grants the invited role');
+
+    select count(*) into v_n from public.invitations
+     where token = v_token and status = 'accepted';
+    perform pg_temp.assert(v_n = 1, 'the invitation is marked accepted');
+
+    select count(*) into v_n from public.notifications
+     where user_id = '22222222-0000-4000-8000-000000000001' and kind = 'member_joined';
+    perform pg_temp.assert(v_n = 1, 'whoever sent the invitation is told it was accepted');
+  end;
+
+  -- ------------------------------------------------ applying a suggested edit
+  -- Accepting a suggestion has to change the listing. Stamping the request and
+  -- leaving the listing alone is the bug this guards.
+  raise notice 'accepting a suggested edit writes it to the listing';
+  declare
+    v_edit  uuid;
+    v_phone text;
+  begin
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', '22222222-0000-4000-8000-000000000004', true);
+    insert into public.suggested_edits (location_id, suggested_by, field, proposed_value)
+    values ('44444444-0000-4000-8000-000000000001','22222222-0000-4000-8000-000000000004',
+            'primary_phone', to_jsonb('+1 512-555-0199'::text))
+    returning id into v_edit;
+
+    -- A passer-by cannot resolve it.
+    begin
+      perform public.resolve_suggested_edit(v_edit, true);
+      perform pg_temp.assert(false, 'a non-manager must not be able to accept a suggestion');
+    exception when others then
+      perform pg_temp.assert(true, 'only a manager can answer a suggested edit');
+    end;
+
+    perform set_config('request.jwt.claim.sub', '22222222-0000-4000-8000-000000000001', true);
+    perform pg_temp.assert(
+      public.resolve_suggested_edit(v_edit, true),
+      'accepting a whitelisted field reports that it was applied');
+
+    reset role;
+    select primary_phone into v_phone from public.locations
+     where id = '44444444-0000-4000-8000-000000000001';
+    perform pg_temp.assert(v_phone = '+1 512-555-0199', 'the listing now carries the suggested value');
+
+    select count(*) into v_n from public.suggested_edits
+     where id = v_edit and status = 'accepted' and reviewed_by is not null;
+    perform pg_temp.assert(v_n = 1, 'the suggestion is stamped accepted with a reviewer');
+
+    -- Answering it twice is refused.
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', '22222222-0000-4000-8000-000000000001', true);
+    begin
+      perform public.resolve_suggested_edit(v_edit, false);
+      perform pg_temp.assert(false, 'a suggestion must not be answerable twice');
+    exception when others then
+      perform pg_temp.assert(true, 'a suggestion can only be answered once');
+    end;
+    reset role;
+  end;
+
+  -- A field outside the whitelist is recorded, never written blind.
+  raise notice 'a free-text suggestion is recorded, not applied';
+  declare v_edit2 uuid;
+  begin
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', '22222222-0000-4000-8000-000000000004', true);
+    insert into public.suggested_edits (location_id, suggested_by, field, proposed_value)
+    values ('44444444-0000-4000-8000-000000000001','22222222-0000-4000-8000-000000000004',
+            'business_hours', to_jsonb('Opens at 6 on Sundays'::text))
+    returning id into v_edit2;
+
+    perform set_config('request.jwt.claim.sub', '22222222-0000-4000-8000-000000000001', true);
+    perform pg_temp.assert(
+      public.resolve_suggested_edit(v_edit2, true) is false,
+      'a field outside the whitelist is not applied automatically');
+    reset role;
+
+    select count(*) into v_n from public.suggested_edits where id = v_edit2 and status = 'accepted';
+    perform pg_temp.assert(v_n = 1, 'but it is still stamped accepted for the owner to action');
+  end;
+
   raise notice '';
   raise notice 'ALL RLS TESTS PASSED';
 end;

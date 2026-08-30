@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { locations as locationsApi, formatCount } from '@gbp/core';
+import { locations as locationsApi, members as membersApi, formatCount } from '@gbp/core';
 import { getServerClient } from '@/lib/supabase/server';
 import { safe } from '@/lib/safe';
 import { getViewer } from '@/lib/session';
 import { Card, Stars, Chip, EmptyState, PageHeader } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
+import { PendingInvitations } from './invitations';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,10 +16,14 @@ export default async function DashboardIndex() {
   const viewer = await getViewer();
   const managed = await safe('dashboard:locations', locationsApi.listManagedLocations(db, viewer?.id), []);
 
-  if (managed.length === 1) redirect(`/dashboard/${managed[0]!.id}`);
+  const invitations = await safe('dashboard:myInvitations', membersApi.listMyInvitations(db), []);
+
+  // Only skip the picker when there is nothing else here to answer.
+  if (managed.length === 1 && invitations.length === 0) redirect(`/dashboard/${managed[0]!.id}`);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
+      <PendingInvitations invitations={invitations} />
       <PageHeader
         title="Your businesses"
         description={managed.length ? 'Pick a listing to manage.' : undefined}

@@ -62,16 +62,18 @@ export async function listSuggestedEdits(db: Client, locationId: string) {
   return data ?? [];
 }
 
-export async function resolveSuggestedEdit(db: Client, id: string, accepted: boolean, reviewerId: string) {
-  const { error } = await db
-    .from('suggested_edits')
-    .update({
-      status: accepted ? 'accepted' : 'rejected',
-      reviewed_by: reviewerId,
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq('id', id);
+/**
+ * Answers a customer's suggestion. Accepting one is expected to change the
+ * listing, not merely file the request, so the write happens in the database:
+ * it needs a dynamic column write, and that belongs behind one whitelist rather
+ * than spread across callers. Returns whether the listing actually changed —
+ * a free-text suggestion ("opens at 6 on Sundays") is recorded for the owner to
+ * action by hand, never applied blind.
+ */
+export async function resolveSuggestedEdit(db: Client, id: string, accepted: boolean) {
+  const { data, error } = await db.rpc('resolve_suggested_edit', { p_id: id, p_accept: accepted });
   if (error) throw error;
+  return data === true;
 }
 
 export async function listActivity(db: Client, locationId: string, limit = 50) {

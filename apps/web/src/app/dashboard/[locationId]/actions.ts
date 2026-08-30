@@ -278,8 +278,16 @@ export async function setPrimaryCategory(locationId: string, categoryId: string)
 export async function resolveSuggestedEdit(locationId: string, editId: string, accept: boolean): Promise<ActionResult> {
   return run('resolveSuggestedEdit', async () => {
     const { db, viewer } = await authorize(locationId, 'edit_business_info');
-    await notificationsApi.resolveSuggestedEdit(db, editId, accept, viewer.id);
-    await record(db, locationId, viewer, 'update', 'suggested_edit', accept ? 'Accepted a suggested edit' : 'Rejected a suggested edit', editId);
+    const applied = await notificationsApi.resolveSuggestedEdit(db, editId, accept);
+    await record(
+      db, locationId, viewer, 'update', 'suggested_edit',
+      accept
+        ? applied
+          ? 'Accepted a suggested edit and applied it to the listing'
+          : 'Accepted a suggested edit — apply it by hand'
+        : 'Rejected a suggested edit',
+      editId,
+    );
     touch(locationId);
   });
 }

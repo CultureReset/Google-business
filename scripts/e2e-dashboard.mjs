@@ -13,11 +13,21 @@ const BASE = 'http://127.0.0.1:3000';
 // This run writes to the database, so it owns cleaning up: before, so the
 // "needs a reply" queue is populated, and after, so the integration suite does
 // not inherit the change.
+function psql(sql) {
+  return execFileSync('psql', [
+    '-h', `${process.cwd()}/.local-stack/socket`, '-p', '5433', '-U', 'postgres', '-d', 'gbp', '-At',
+    '-c', sql,
+  ], { encoding: 'utf8' }).trim();
+}
+
 function resetDemoData() {
   execFileSync('psql', [
     '-h', `${process.cwd()}/.local-stack/socket`, '-p', '5433', '-U', 'postgres', '-d', 'gbp', '-q',
     '-c', "delete from review_replies where body like '%Test reply %';",
   ], { stdio: 'ignore' });
+  psql("delete from location_members where user_id = '22222222-0000-4000-8000-000000000006';");
+  psql("delete from invitations where email = 'chris@example.test';");
+  psql("delete from notifications where kind = 'member_joined';");
 }
 resetDemoData();
 process.on('exit', resetDemoData);
@@ -114,6 +124,70 @@ console.log('\ncross-account -- another owner cannot reach this listing');
   await page.waitForTimeout(400);
   const body = await page.innerText('body');
   ok('a foreign listing 404s rather than leaking', res?.status() === 404 || /could not be found/i.test(body), `status ${res?.status()}`);
+  await ctx.close();
+}
+
+console.log('\ninvited person (Chris) -- accepting an invitation');
+{
+  // Maya invites Chris to help with the cafe. Sending an invitation nobody can
+  // accept is the same as having no invitations at all, so this walks the whole
+  // loop: the card appears, the button works, and the listing becomes reachable.
+  const token = psql(
+    "with created as (insert into invitations (location_id, email, role, invited_by) " +
+    "values ('" + CAFE + "', 'chris@example.test', 'site_manager', " +
+    "'22222222-0000-4000-8000-000000000001') returning token) select token from created;",
+  );
+
+  const { ctx, page } = await session('chris@example.test', 'password123');
+  await page.waitForTimeout(600);
+  let body = await page.innerText('body');
+  ok('the invitation is waiting on the dashboard', /You have an invitation/i.test(body), body.slice(0, 200));
+  ok('it names the business and the role', /Northside Coffee/.test(body) && /site manager/i.test(body), body.slice(0, 200));
+
+  await page.locator('button:has-text("Accept")').first().click();
+  await page.waitForTimeout(2500);
+
+  const role = psql(
+    "select role from location_members where location_id = '" + CAFE + "' " +
+    "and user_id = '22222222-0000-4000-8000-000000000006';",
+  );
+  ok('accepting grants the invited role', role === 'site_manager', `role was '${role}'`);
+
+  await page.goto(`${BASE}/dashboard/${CAFE}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(600);
+  body = await page.innerText('body');
+  ok('the newly joined person can now open the listing', /Northside Coffee/.test(body), body.slice(0, 200));
+
+  // The invitation link itself is a page with a button, never a mutation on load.
+  await page.goto(`${BASE}/invite/${token}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(500);
+  body = await page.innerText('body');
+  ok('a spent invitation link says so instead of erroring', /no longer open/i.test(body), body.slice(0, 200));
+  await ctx.close();
+}
+
+console.log('\nsuggested edit -- accepting one changes the listing');
+{
+  const phone = `+1 512-555-0${Math.floor(100 + Math.random() * 800)}`;
+  const before = psql("select primary_phone from locations where id = '" + CAFE + "';");
+  psql(
+    "insert into suggested_edits (location_id, suggested_by, field, proposed_value) values ('" + CAFE + "', " +
+    "'22222222-0000-4000-8000-000000000004', 'primary_phone', to_jsonb('" + phone + "'::text));",
+  );
+
+  const { ctx, page } = await session('maya@northsidecoffee.test', 'password123');
+  await page.goto(`${BASE}/dashboard/${CAFE}/info`, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(800);
+  const body = await page.innerText('body');
+  ok('the suggestion is shown to the owner', body.includes(phone), body.slice(0, 200));
+
+  await page.locator('button:has-text("Accept")').first().click();
+  await page.waitForTimeout(2500);
+  const after = psql("select primary_phone from locations where id = '" + CAFE + "';");
+  ok('accepting writes the suggested value to the listing', after === phone, `phone is '${after}'`);
+
+  psql("update locations set primary_phone = '" + before + "' where id = '" + CAFE + "';");
+  psql("delete from suggested_edits where proposed_value = to_jsonb('" + phone + "'::text);");
   await ctx.close();
 }
 

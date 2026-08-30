@@ -3604,6 +3604,10 @@ export interface Database {
     };
     Views: { [_ in never]: never };
     Functions: {
+      accept_invitation: {
+        Args: { p_token: string };
+        Returns: string;
+      };
       accept_ownership_transfer: {
         Args: { p_transfer_id: string };
         Returns: undefined;
@@ -3611,6 +3615,10 @@ export interface Database {
       create_account_with_owner: {
         Args: { p_name: string; p_type?: Database["public"]["Enums"]["account_type"]; p_country?: string };
         Returns: string;
+      };
+      decline_invitation: {
+        Args: { p_token: string };
+        Returns: undefined;
       };
       has_account_access: {
         Args: { p_account_id: string; p_min?: Database["public"]["Enums"]["member_role"]; p_user_id?: string };
@@ -3631,6 +3639,10 @@ export interface Database {
       location_role: {
         Args: { p_location_id: string; p_user_id?: string };
         Returns: Database["public"]["Enums"]["member_role"] | null;
+      };
+      resolve_suggested_edit: {
+        Args: { p_id: string; p_accept: boolean };
+        Returns: boolean;
       };
       search_locations: {
         Args: {

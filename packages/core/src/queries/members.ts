@@ -68,3 +68,37 @@ export async function revokeInvitation(db: Client, invitationId: string) {
   const { error } = await db.from('invitations').update({ status: 'revoked' }).eq('id', invitationId);
   if (error) throw error;
 }
+
+/**
+ * The invitations waiting for the person signed in, wherever they were sent
+ * from. The read policy on `invitations` already matches on the viewer's own
+ * email address, so this needs no filter beyond "pending" — asking for
+ * somebody else's would simply return nothing.
+ */
+export async function listMyInvitations(db: Client) {
+  const { data, error } = await db
+    .from('invitations')
+    .select('*, locations ( name, slug ), accounts ( name )')
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+/**
+ * Redeems an invitation. Granting access cannot be done by the policies that
+ * guard access — the same bootstrap problem as creating an account — so this
+ * is a database function keyed on the token, which only the person who received
+ * the invitation has. It returns the location (or account) they just joined.
+ */
+export async function acceptInvitation(db: Client, token: string) {
+  const { data, error } = await db.rpc('accept_invitation', { p_token: token });
+  if (error) throw error;
+  return data as string;
+}
+
+/** Turning one down. Keyed on the token for the same reason accepting is. */
+export async function declineInvitation(db: Client, token: string) {
+  const { error } = await db.rpc('decline_invitation', { p_token: token });
+  if (error) throw error;
+}
