@@ -23,3 +23,4 @@ export * as settings from './queries/settings.js';
 
 export * from './integrations/gbp-field-map.js';
 export * from './integrations/intents.js';
+export * from './integrations/speech.js';

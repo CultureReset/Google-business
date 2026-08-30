@@ -23,6 +23,7 @@ export default function RootLayout() {
           {/* Every section behind More draws its own app bar, so the navigator
               does not add a second one. */}
           {[
+            'voice',
             'performance', 'photos', 'questions', 'bookings', 'info', 'catalogue',
             'products', 'services', 'menu', 'locations', 'users', 'verification',
             'notifications', 'activity', 'settings',

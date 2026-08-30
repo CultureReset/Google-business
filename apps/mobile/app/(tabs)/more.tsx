@@ -93,6 +93,14 @@ export default function More() {
           );
         })}
 
+        <Section title="Hands free">
+          <ListRow
+            title="Say what you need"
+            subtitle="Change hours, reply, or ask how things are going — out loud"
+            onPress={() => router.push('/voice' as never)}
+          />
+        </Section>
+
         <Section title="Account">
           <ListRow title="Signed in as" subtitle={session?.user.email ?? ''} />
           <ListRow title="Sign out" danger onPress={() => void signOut()} />

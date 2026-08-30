@@ -109,6 +109,29 @@ export default function Home() {
         ) : null}
       </Card>
 
+      {/* The fastest way in. Somebody behind a counter has one hand free, so
+          this sits above everything that needs reading. */}
+      <Pressable onPress={() => router.push('/voice' as never)} accessibilityRole="button">
+        <View style={{
+          backgroundColor: t.accent, borderRadius: 14, padding: 16,
+          flexDirection: 'row', alignItems: 'center', gap: 14,
+        }}>
+          <View style={{
+            width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)',
+            alignItems: 'center', justifyContent: 'center',
+          }}>
+            <Text style={{ fontSize: 21 }}>🎙</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>Just say it</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 2 }}>
+              “We shut at three on Christmas Eve”
+            </Text>
+          </View>
+          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 18 }}>›</Text>
+        </View>
+      </Pressable>
+
       <Card>
         <View style={{ padding: 14, borderBottomWidth: tasks.length ? 1 : 0, borderBottomColor: t.line }}>
           <Title>Needs you today</Title>

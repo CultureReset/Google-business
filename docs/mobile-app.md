@@ -208,6 +208,84 @@ different thing — see below.
 
 ---
 
+## Speaking to it
+
+The device is the interface. `app/voice.tsx` is one loop:
+
+```
+listen → work out what was meant → say it back → wait for a yes → do it
+```
+
+**Understanding happens on the phone, offline.** `resolve()` in `@gbp/core`
+matches against the intent catalogue and pulls the details out of the sentence —
+times, days, dates, phone numbers, web addresses. No round trip, no model in the
+path of every instruction. The set of things a shop owner asks for is small and
+known, because it is our own field map.
+
+It reads English the way a shop means it:
+
+| Said | Understood |
+|---|---|
+| "we open at seven on weekdays and close at five" | Mon–Fri, 7am–5pm |
+| "we shut at three on Christmas Eve" | special hours, 2026-12-24, close 3pm |
+| "half seven" / "quarter past eight" / "19:30" | 7:30am / 8:15am / 7:30pm |
+| "we are closed Mondays" | Monday closed, no times needed |
+| "five one two five five five oh one four two" | 5125550142 |
+| "we do not do delivery any more" | delivery attribute, off |
+
+Two judgements are worth naming because getting them wrong is silently
+destructive:
+
+- **A bare hour takes the meaning a shop would give it.** Opening at "seven" is
+  the morning; closing at "five" is the evening. Nobody closes at five in the
+  morning.
+- **A named date beats a permanent change.** "We shut at three on Christmas Eve"
+  reads as an hours change *and* as a holiday, and both are true — but a change
+  pinned to one day is a special hour. The other reading would rewrite the whole
+  week.
+
+### Confirmation is the safety design
+
+The intent catalogue sets the level, and the screen obeys it:
+
+| Level | Behaviour | Examples |
+|---|---|---|
+| `none` | just does it | attributes, photos |
+| `read-back` | reads the change and waits for a yes | hours, phone, review replies |
+| `explain-cost` | says what it will cost, then waits | name, address, closing down |
+
+"We have closed down" reads back: *takes it off the map, very hard to undo on
+Google*, and requires the exact phrase "yes, permanently closed".
+
+**Everything spoken is also on screen**, always — the words heard verbatim, what
+they were understood as, and whether the change reaches Google or stops here.
+A misheard sentence is only correctable if you can see the mis-hearing.
+
+### Typing is a first-class way in
+
+Recognition sits behind `lib/speech-io.ts`. When the native recogniser is
+present it is used; when it is not, the same screen takes typed input and
+everything downstream is identical. That is not a placeholder — somebody in a
+loud kitchen will type, and the flow has to work for them.
+
+**`@react-native-voice/voice` needs a development build.** It cannot run in Expo
+Go, which is why it is loaded at runtime rather than imported statically: a
+static import would break the Expo Go bundle for everyone. Add it with
+`npx expo install @react-native-voice/voice` and build with the `development`
+EAS profile.
+
+Speaking back uses `expo-speech`, which is a normal dependency and works
+everywhere.
+
+### Where a spoken change goes
+
+Nowhere special. `apply()` calls the same `@gbp/core` functions the screens do,
+so a spoken change is the same write as a typed one and RLS judges it the same
+way. Anything the resolver cannot complete alone throws rather than half-doing
+it, and the screen hands over.
+
+---
+
 ## Shipping to Google Play
 
 ### The artwork
