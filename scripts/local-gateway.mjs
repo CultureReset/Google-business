@@ -56,6 +56,11 @@ async function sql(text) {
   return stdout.trim();
 }
 
+/** First column of the first row, with psql's command tag stripped if present. */
+function firstValue(out) {
+  return out.split('\n')[0]?.trim() ?? '';
+}
+
 const quote = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
 function sessionFor(user) {
@@ -130,6 +135,33 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, sessionFor({ id: claims.sub, email: claims.email }));
       }
       return json(res, 400, { error: 'unsupported_grant_type' });
+    }
+
+    if (url.pathname === '/auth/v1/signup') {
+      const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
+      const email = String(body.email ?? '').trim().toLowerCase();
+      const password = String(body.password ?? '');
+      if (!email.includes('@')) return json(res, 400, { error: 'validation_failed', msg: 'A valid email is required' });
+      if (password.length < 6) return json(res, 422, { error: 'weak_password', msg: 'Password is too short' });
+
+      const existing = await sql(`select id from auth.users where email = ${quote(email)}`);
+      if (existing) {
+        return json(res, 422, { error: 'user_already_exists', msg: 'A user with this email already exists' });
+      }
+
+      const meta = JSON.stringify(body.data ?? {});
+      // Wrapped in a CTE so the statement is a SELECT: a bare INSERT ... RETURNING
+      // makes psql print its "INSERT 0 1" status line after the value, which
+      // would end up inside the JWT subject.
+      const id = await sql(
+        `with created as (
+           insert into auth.users (email, encrypted_password, raw_user_meta_data)
+           values (${quote(email)}, extensions.crypt(${quote(password)}, extensions.gen_salt('bf')), ${quote(meta)}::jsonb)
+           returning id
+         ) select id from created`,
+      );
+      // The on_auth_user_created trigger has already made the public profile.
+      return json(res, 200, sessionFor({ id, email }));
     }
 
     if (url.pathname === '/auth/v1/user') {

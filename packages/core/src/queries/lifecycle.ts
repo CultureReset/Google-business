@@ -79,23 +79,16 @@ export async function createBusiness(db: Client, userId: string, input: NewBusin
   let accountId = input.accountId;
 
   if (!accountId) {
-    const { data: account, error: accountError } = await db
-      .from('accounts')
-      .insert({
-        name: input.accountName?.trim() || input.name.trim(),
-        type: 'personal',
-        created_by: userId,
-        country: input.countryCode ?? 'US',
-      })
-      .select()
-      .single();
+    // The account and its first owner are created together by a database
+    // function: membership is what grants access to an account, so the first
+    // membership row cannot be written by the policies that guard it.
+    const { data, error: accountError } = await db.rpc('create_account_with_owner', {
+      p_name: input.accountName?.trim() || input.name.trim(),
+      p_type: 'personal',
+      p_country: input.countryCode ?? 'US',
+    });
     if (accountError) throw accountError;
-    accountId = account.id;
-
-    const { error: memberError } = await db
-      .from('account_members')
-      .insert({ account_id: accountId, user_id: userId, role: 'primary_owner' });
-    if (memberError) throw memberError;
+    accountId = data as string;
   }
 
   const { data: location, error } = await db

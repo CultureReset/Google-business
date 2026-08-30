@@ -12,13 +12,15 @@ import { Card, CardHeader, Stars, Chip, Avatar, Bar, EmptyState, Tabs } from '@/
 import { Icon } from '@/components/ui/icon';
 import { HoursBlock } from '@/components/public/hours-block';
 import { ActionRow } from '@/components/public/action-row';
+import { PhotoUploader } from '@/components/dashboard/photo-uploader';
+import { ReviewComposer, QuestionComposer, AnswerComposer, MessagePanel, SaveButton } from './interactions';
 import { safe } from '@/lib/safe';
 
 export const dynamic = 'force-dynamic';
 
 interface Props {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ tab?: string; rating?: string }>;
+  searchParams: Promise<{ tab?: string; rating?: string; review?: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -42,7 +44,8 @@ export default async function PlacePage({ params, searchParams }: Props) {
   const location = await locationOrNull(db, slug);
   if (!location) notFound();
 
-  const [photos, reviewData, livePosts, products, services, menu, questions] = await Promise.all([
+  const [photos, reviewData, livePosts, products, services, menu, questions, messageSettings, myReview, mySave] =
+    await Promise.all([
     safe('place:media', mediaApi.listMedia(db, location.id), []),
     safe('place:reviews', reviewsApi.listReviews(db, location.id, { limit: 20 }), { reviews: [], total: 0 }),
     safe('place:posts', postsApi.listLivePosts(db, location.id), []),
@@ -50,6 +53,14 @@ export default async function PlacePage({ params, searchParams }: Props) {
     safe('place:services', commerce.listServices(db, location.id), []),
     safe('place:menu', commerce.getMenu(db, location.id), null),
     safe('place:questions', qa.listQuestions(db, location.id, 10), []),
+    db.from('message_settings').select('is_enabled, welcome_message').eq('location_id', location.id).maybeSingle().then((r) => r.data),
+    viewer
+      ? db.from('reviews').select('id').eq('location_id', location.id).eq('author_id', viewer.id).maybeSingle().then((r) => r.data)
+      : Promise.resolve(null),
+    viewer
+      ? db.from('saved_places').select('id, saved_lists!inner(user_id)').eq('location_id', location.id)
+          .eq('saved_lists.user_id', viewer.id).maybeSingle().then((r) => r.data)
+      : Promise.resolve(null),
   ]);
 
   const cover = mediaApi.coverPhoto(photos);
@@ -134,16 +145,19 @@ export default async function PlacePage({ params, searchParams }: Props) {
               </ul>
             ) : null}
 
-            <ActionRow
-              locationId={location.id}
-              phone={location.primary_phone}
-              website={location.website_url}
-              appointmentUrl={location.appointment_url}
-              latitude={location.latitude}
-              longitude={location.longitude}
-              address={location.name}
-              canMessage
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <ActionRow
+                locationId={location.id}
+                phone={location.primary_phone}
+                website={location.website_url}
+                appointmentUrl={location.appointment_url}
+                latitude={location.latitude}
+                longitude={location.longitude}
+                address={location.name}
+                canMessage={messageSettings?.is_enabled ?? true}
+              />
+              <SaveButton locationId={location.id} slug={slug} signedIn={!!viewer} saved={!!mySave} />
+            </div>
           </div>
         </header>
 
@@ -151,15 +165,26 @@ export default async function PlacePage({ params, searchParams }: Props) {
 
         <div className="py-6">
           {tab === 'overview' ? (
-            <Overview location={location} photos={photos} reviews={reviewData.reviews} posts={livePosts} questions={questions} address={address} slug={slug} />
+            <Overview
+              location={location} photos={photos} reviews={reviewData.reviews} posts={livePosts}
+              questions={questions} address={address} slug={slug}
+              signedIn={!!viewer}
+              canMessage={messageSettings?.is_enabled ?? true}
+              welcome={messageSettings?.welcome_message ?? null}
+            />
           ) : null}
-          {tab === 'reviews' ? <ReviewsTab location={location} reviews={reviewData.reviews} viewerSignedIn={!!viewer} /> : null}
-          {tab === 'photos' ? <PhotosTab photos={photos} /> : null}
+          {tab === 'reviews' ? (
+            <ReviewsTab
+              location={location} reviews={reviewData.reviews} viewerSignedIn={!!viewer}
+              slug={slug} alreadyReviewed={!!myReview} autoOpen={sp.review === '1'}
+            />
+          ) : null}
+          {tab === 'photos' ? <PhotosTab photos={photos} locationId={location.id} signedIn={!!viewer} /> : null}
           {tab === 'menu' ? <MenuTab menu={menu} /> : null}
           {tab === 'products' ? <ProductsTab products={products} /> : null}
           {tab === 'services' ? <ServicesTab services={services} /> : null}
           {tab === 'updates' ? <UpdatesTab posts={livePosts} /> : null}
-          {tab === 'questions' ? <QuestionsTab questions={questions} /> : null}
+          {tab === 'questions' ? <QuestionsTab questions={questions} locationId={location.id} slug={slug} signedIn={!!viewer} /> : null}
           {tab === 'about' ? <AboutTab location={location} address={address} /> : null}
         </div>
       </div>
@@ -189,7 +214,7 @@ type Loc = NonNullable<Awaited<ReturnType<typeof locationOrNull>>>;
 
 /* ============================================================== Overview tab */
 function Overview({
-  location, photos, reviews, posts, questions, address, slug,
+  location, photos, reviews, posts, questions, address, slug, signedIn, canMessage, welcome,
 }: {
   location: Loc;
   photos: Awaited<ReturnType<typeof mediaApi.listMedia>>;
@@ -198,6 +223,9 @@ function Overview({
   questions: Awaited<ReturnType<typeof qa.listQuestions>>;
   address: string;
   slug: string;
+  signedIn: boolean;
+  canMessage: boolean;
+  welcome: string | null;
 }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
@@ -312,6 +340,15 @@ function Overview({
 
         {location.latitude != null && location.longitude != null ? <MapCard lat={location.latitude} lng={location.longitude} name={location.name} /> : null}
 
+        {canMessage ? (
+          <Card id="message">
+            <CardHeader title="Message the business" />
+            <div className="p-5">
+              <MessagePanel locationId={location.id} slug={slug} signedIn={signedIn} welcome={welcome} />
+            </div>
+          </Card>
+        ) : null}
+
         <Link href={`/place/${slug}/suggest`} className="btn btn-ghost btn-sm w-full">
           <Icon name="edit" size={14} /> Suggest an edit
         </Link>
@@ -347,7 +384,16 @@ function MapCard({ lat, lng, name }: { lat: number; lng: number; name: string })
 }
 
 /* =============================================================== Reviews tab */
-function ReviewsTab({ location, reviews, viewerSignedIn }: { location: Loc; reviews: Awaited<ReturnType<typeof reviewsApi.listReviews>>['reviews']; viewerSignedIn: boolean }) {
+function ReviewsTab({
+  location, reviews, viewerSignedIn, slug, alreadyReviewed, autoOpen,
+}: {
+  location: Loc;
+  reviews: Awaited<ReturnType<typeof reviewsApi.listReviews>>['reviews'];
+  viewerSignedIn: boolean;
+  slug: string;
+  alreadyReviewed: boolean;
+  autoOpen: boolean;
+}) {
   const breakdown = reviewsApi.ratingBreakdown(location.rating_histogram, location.rating_count);
   return (
     <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
@@ -370,11 +416,13 @@ function ReviewsTab({ location, reviews, viewerSignedIn }: { location: Loc; revi
             ))}
           </ul>
           <div className="mt-5">
-            {viewerSignedIn ? (
-              <button type="button" className="btn btn-primary w-full">Write a review</button>
-            ) : (
-              <Link href="/signin" className="btn btn-primary w-full">Sign in to review</Link>
-            )}
+            <ReviewComposer
+              locationId={location.id}
+              slug={slug}
+              signedIn={viewerSignedIn}
+              alreadyReviewed={alreadyReviewed}
+              autoOpen={autoOpen}
+            />
           </div>
         </Card>
       </aside>
@@ -440,11 +488,25 @@ function ReviewItem({ review }: { review: Awaited<ReturnType<typeof reviewsApi.l
 }
 
 /* ================================================================ Other tabs */
-function PhotosTab({ photos }: { photos: Awaited<ReturnType<typeof mediaApi.listMedia>> }) {
+function PhotosTab({
+  photos, locationId, signedIn,
+}: {
+  photos: Awaited<ReturnType<typeof mediaApi.listMedia>>;
+  locationId: string;
+  signedIn: boolean;
+}) {
   const groups = mediaApi.groupByCategory(photos);
-  if (groups.length === 0) return <Card><EmptyState title="No photos yet" /></Card>;
   return (
     <div className="space-y-8">
+      {signedIn ? (
+        <Card>
+          <CardHeader title="Add a photo" description="Yours will show alongside the owner's once they have seen it." />
+          <div className="p-5">
+            <PhotoUploader locationId={locationId} source="customer" compact />
+          </div>
+        </Card>
+      ) : null}
+      {groups.length === 0 ? <Card><EmptyState title="No photos yet" /></Card> : null}
       {groups.map((g) => (
         <section key={g.category}>
           <h2 className="section-title mb-3">{g.label} <span className="muted text-sm font-normal">({g.items.length})</span></h2>
@@ -600,11 +662,24 @@ function PostBody({ post }: { post: Awaited<ReturnType<typeof postsApi.listLiveP
   );
 }
 
-function QuestionsTab({ questions }: { questions: Awaited<ReturnType<typeof qa.listQuestions>> }) {
+function QuestionsTab({
+  questions, locationId, slug, signedIn,
+}: {
+  questions: Awaited<ReturnType<typeof qa.listQuestions>>;
+  locationId: string; slug: string; signedIn: boolean;
+}) {
   return (
     <div className="mx-auto max-w-2xl space-y-3">
+      <Card>
+        <div className="p-5">
+          <QuestionComposer locationId={locationId} slug={slug} signedIn={signedIn} />
+        </div>
+      </Card>
       {questions.map((q) => (
-        <Card key={q.id} className="px-5 py-4"><QuestionItem question={q} /></Card>
+        <Card key={q.id} className="px-5 py-4">
+          <QuestionItem question={q} />
+          <AnswerComposer questionId={q.id} slug={slug} signedIn={signedIn} />
+        </Card>
       ))}
     </div>
   );

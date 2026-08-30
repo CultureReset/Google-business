@@ -79,7 +79,7 @@ from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and p.proname in ('search_locations','location_metrics','is_open_at',
                     'track_interaction','has_location_access','has_account_access','location_role',
-                    'accept_ownership_transfer');
+                    'accept_ownership_transfer','create_account_with_owner');
 """)
 
 SCALARS = {
@@ -214,6 +214,7 @@ declared = {
   "location_role": ("""{ p_location_id: string; p_user_id?: string }""",
                     """Database["public"]["Enums"]["member_role"] | null"""),
   "accept_ownership_transfer": ("""{ p_transfer_id: string }""", "undefined"),
+  "create_account_with_owner": ("""{ p_name: string; p_type?: Database["public"]["Enums"]["account_type"]; p_country?: string }""", "string"),
 }
 
 found = {f["name"] for f in funcs}

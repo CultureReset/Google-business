@@ -23,8 +23,9 @@
     "stack:down": "scripts/local-stack.sh down",
     "test:db": "scripts/db-test.sh",
     "test:integration": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/integration-test.mjs",
-    "test:e2e": "node scripts/e2e-sections.mjs && node scripts/e2e-dashboard.mjs",
-    "test:all": "pnpm test:db && pnpm test:integration && pnpm --filter @gbp/core test"
+    "test:e2e": "node scripts/e2e-sections.mjs && node scripts/e2e-dashboard.mjs && node scripts/e2e-public.mjs",
+    "test:all": "pnpm test:db && pnpm test:integration && pnpm --filter @gbp/core test",
+    "stack:reload": "scripts/local-stack.sh reload"
   },
   "devDependencies": {
     "@supabase/supabase-js": "2.112.4",

@@ -3608,6 +3608,10 @@ export interface Database {
         Args: { p_transfer_id: string };
         Returns: undefined;
       };
+      create_account_with_owner: {
+        Args: { p_name: string; p_type?: Database["public"]["Enums"]["account_type"]; p_country?: string };
+        Returns: string;
+      };
       has_account_access: {
         Args: { p_account_id: string; p_min?: Database["public"]["Enums"]["member_role"]; p_user_id?: string };
         Returns: boolean;

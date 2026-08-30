@@ -114,6 +114,41 @@ begin
 
   reset role;
 
+  -- --------------------------------------------- writes a customer performs
+  -- Rollup triggers run on the customer's own connection. If they are not
+  -- SECURITY DEFINER, RLS silently filters their UPDATE and the counters
+  -- freeze -- which is exactly what happened once.
+  raise notice 'customer writes still move the rollups';
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', '22222222-0000-4000-8000-000000000005', true);
+
+  select rating_count into v_n from public.locations where id = '44444444-0000-4000-8000-000000000002';
+  insert into public.reviews (location_id, author_id, author_name, rating, body)
+  values ('44444444-0000-4000-8000-000000000002', '22222222-0000-4000-8000-000000000005', 'Priya', 4, 'rollup probe');
+  perform pg_temp.assert(
+    (select rating_count from public.locations where id = '44444444-0000-4000-8000-000000000002') = v_n + 1,
+    'a customer review updates the location rating count');
+
+  insert into public.follows (user_id, location_id)
+  values ('22222222-0000-4000-8000-000000000005', '44444444-0000-4000-8000-000000000002')
+  on conflict do nothing;
+  perform pg_temp.assert(
+    (select followers_count from public.locations where id = '44444444-0000-4000-8000-000000000002') > 0,
+    'a customer follow updates the follower count');
+
+  -- Creating an account has to survive its own RETURNING clause: the read
+  -- policy needs membership, and membership cannot exist yet.
+  raise notice 'a customer can create an account';
+  declare v_account uuid;
+  begin
+    insert into public.accounts (name, type, created_by)
+    values ('Probe account', 'personal', '22222222-0000-4000-8000-000000000005')
+    returning id into v_account;
+    perform pg_temp.assert(v_account is not null, 'account insert returns the new row');
+  end;
+
+  reset role;
+
   raise notice '';
   raise notice 'ALL RLS TESTS PASSED';
 end;

@@ -104,9 +104,17 @@ down() {
   echo "stopped"
 }
 
+# PostgREST caches the schema, so a new migration or RPC is invisible until it
+# is told to look again.
+reload() {
+  psql_ -q -d "$DB" -c "notify pgrst, 'reload schema';"
+  echo "schema cache reloaded"
+}
+
 case "${1:-up}" in
   up) up ;;
   down) down ;;
+  reload) reload ;;
   token) node scripts/mint-jwt.mjs "${2:?email or 'anon' required}" ;;
-  *) echo "usage: $0 {up|down|token <email|anon>}"; exit 1 ;;
+  *) echo "usage: $0 {up|down|reload|token <email|anon>}"; exit 1 ;;
 esac
