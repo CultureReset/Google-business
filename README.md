@@ -1,5 +1,7 @@
 # Business Profile
 
+> **Where this fits:** a standalone Aug 2026 rebuild of Google Business Profile (web, PWA and an Expo Android app on Supabase). Its field map to Google and its "owner says it, it happens" intent map are the parts closest to what NEXT GENT does for an owner, but it is not wired to `gcr-api-clean`, the Ghost box, Jarvis, Paperclip or the phone, and nothing in the repo shows a deployment. Last commit Aug 30, 2026.
+
 A full-function replica of Google Business Profile, built from the ground up.
 
 Two sides, one product:
@@ -26,7 +28,9 @@ packages/
   core/        The shared layer: generated DB types, queries, permissions,
                opening-hours engine, formatting, the dashboard section registry
 supabase/
-  migrations/  13 migrations — 64 tables, 125 RLS policies, 33 enums
+  migrations/  19 migrations (the first 13 build the 64-table core; 14-19 add listing
+               lifecycle, reference data, rollups, account bootstrap, invitations and
+               edits, and external sync)
   seed.sql     Category taxonomy, attribute catalogue, three demo businesses
   tests/       Schema behaviour and RLS isolation suites
 scripts/       Local stack, type generation, and the test suites
@@ -86,6 +90,8 @@ pnpm test:db            # schema behaviour + RLS isolation, against real Postgre
 pnpm test:integration   # every core query against a running API
 pnpm --filter @gbp/core test   # pure logic: hours, formatting, permissions
 pnpm test:e2e           # browser: all 18 dashboard sections, then behaviour
+pnpm test:mobile        # the Expo app exported to web, every Android screen checked
+pnpm test:all           # typecheck, unit, db, integration, e2e and mobile in one go
 ```
 
 The database suites run against a plain Postgres 16 — no Docker, no Supabase
@@ -112,3 +118,9 @@ More detail:
 - [`docs/mobile-app.md`](docs/mobile-app.md) — the Android app: flow, screens, UI/UX
 - [`docs/gbp-parity.md`](docs/gbp-parity.md) — everything Google Business Profile lets you edit, and where we stand
 - [`docs/local-stack.md`](docs/local-stack.md) — the Docker-free backend
+- [`docs/flows.md`](docs/flows.md) — every owner and customer journey, step by step, with where each is tested
+- [`docs/speaking-to-google.md`](docs/speaking-to-google.md) — every field mapped to Google's, and what an owner can say to change it (`packages/core/src/integrations/`)
+- [`docs/android-ui.md`](docs/android-ui.md) and [`docs/screens/`](docs/screens) — the Android screens, photographed
+- [`docs/handbook.html`](docs/handbook.html) — one read-through of the whole system
+
+The Android app has EAS build profiles (`apps/mobile/eas.json`: development and preview APKs, a production app bundle).
