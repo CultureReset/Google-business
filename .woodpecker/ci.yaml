@@ -1,0 +1,43 @@
+# .github/workflows/ci.yml: database tests, unit tests, typecheck, web build, mobile bundle.
+# The GitHub job ran on every branch push; Woodpecker runs pull requests and pushes to the default branch.
+when:
+  - event: pull_request
+  - event: push
+    branch: ${CI_REPO_DEFAULT_BRANCH}
+
+services:
+  - name: postgres
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+
+steps:
+  - name: database tests
+    image: node:22-bookworm
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: gbp_test
+      PGPASSWORD: postgres
+    commands:
+      - apt-get update -qq && apt-get install -y -qq postgresql-client >/dev/null
+      - for i in $(seq 1 60); do pg_isready -q && break; sleep 1; done
+      # Applies every migration to a fresh database, then runs the schema and RLS suites.
+      - ./scripts/db-test.sh
+
+  - name: install, unit tests, typecheck, builds
+    image: node:22-bookworm
+    environment:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: build-time-placeholder
+      EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: build-time-placeholder
+    commands:
+      # The pnpm version comes from packageManager in package.json.
+      - corepack enable
+      - pnpm install --frozen-lockfile
+      - pnpm --filter @gbp/core test
+      - pnpm typecheck
+      - pnpm --filter @gbp/web build
+      - pnpm --filter @gbp/mobile exec expo export --platform ios --output-dir /tmp/expo-ios
